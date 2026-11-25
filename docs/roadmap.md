@@ -5,7 +5,7 @@ change; the history of what landed is in [`progress.md`](progress.md).
 
 | # | Milestone | Done when | Status |
 | --- | --- | --- | --- |
-| 0 | Clean slate | Rules, docs and modules exist; a title screen launches; the app asks for the camera only | in progress |
+| 0 | Clean slate | Rules, docs and modules exist; a title screen launches; the app asks for the camera only | in review |
 | 1 | See yourself | Camera, tracking for one and two players, comic camera look, TV output and lag test meet the targets below | planned |
 | 2 | Fruit game | A child plays Kid alone and with a parent on the TV; 15 minutes without a crash | planned |
 | 3 | Beat game | Beats land on time on the TV; a song from the phone works | planned |
