@@ -1,5 +1,6 @@
 package com.whoosh.play
 
+import com.whoosh.audio.Mood
 import com.whoosh.audio.Sfx
 import com.whoosh.game.Level
 import com.whoosh.game.Player
@@ -115,6 +116,7 @@ abstract class Menu : Screen {
 class Hub : Menu() {
     override fun enter(hand: Stagehand) {
         hand.setPeople(1)
+        hand.music(Mood.HUB)
         super.enter(hand)
     }
 
@@ -167,6 +169,11 @@ class Result(
 ) : Menu() {
     private var age = 0f
     private var told = 0
+
+    override fun enter(hand: Stagehand) {
+        hand.music(Mood.RESULT)
+        super.enter(hand)
+    }
 
     override fun items(hand: Stagehand) = listOf(
         Item(Vec2(-0.30f, 0.12f), Tokens.TARGET, { h, at ->

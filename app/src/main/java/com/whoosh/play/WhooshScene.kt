@@ -3,6 +3,7 @@ package com.whoosh.play
 import android.graphics.Typeface
 import android.opengl.GLES30
 import android.util.Log
+import com.whoosh.audio.Mood
 import com.whoosh.audio.Sounds
 import com.whoosh.game.Player
 import com.whoosh.game.Vec2
@@ -19,6 +20,7 @@ import com.whoosh.render.ToonPass
 import com.whoosh.tracking.Seen
 import com.whoosh.ui.Game
 import com.whoosh.ui.Kit
+import com.whoosh.ui.LionGear
 import com.whoosh.ui.Tokens
 import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -40,10 +42,16 @@ class Stagehand(
     fun setPeople(count: Int) = scene.onPeople(count)
 
     fun frameAgain() = scene.onFrame()
+
+    /** Null is silence. */
+    fun music(mood: Mood?) = scene.onMusic(mood)
 }
 
 /** One thing on the stage at a time. */
 interface Screen {
+    /** Needs full-speed tracking. */
+    val lively: Boolean get() = false
+
     /** How much of the camera picture is in colour. */
     val colour: Float get() = 1f
 
@@ -68,10 +76,13 @@ class WhooshScene(
     private val stats: () -> String,
     internal val onPeople: (Int) -> Unit,
     internal val onFrame: () -> Unit,
+    internal val onMusic: (Mood?) -> Unit,
+    private val onLively: (Boolean) -> Unit,
 ) : GlScene {
     private lateinit var textures: PictureTextures
     private lateinit var comic: ComicPass
     private lateinit var hand: Stagehand
+    private lateinit var gear: LionGear
 
     private val incoming = AtomicReference<Seen?>()
     private val taps = ConcurrentLinkedQueue<Vec2>()
@@ -117,6 +128,7 @@ class WhooshScene(
         val painter = Painter()
         val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, words)
         comic = ComicPass(textures)
+        gear = LionGear()
         hand = Stagehand(kit, games, title, this)
         next = first()
     }
@@ -147,6 +159,7 @@ class WhooshScene(
         }
         comic.draw(picture, map, width, height, screen?.colour ?: 1f, hand.kit.paint)
         if (seen != null && picture == null) players.forEach { drawFigure(hand.kit.painter, it) }
+        gear.draw(hand.kit, players)
         screen?.draw(hand, players)
         if (showStats) hand.kit.say(stats(), Vec2(0.03f, 0.96f), 0.045f, Tokens.PAPER, align = 0f)
         hand.kit.painter.flush()
@@ -162,6 +175,7 @@ class WhooshScene(
         retired.clear()
         shown = null
         games.forEach { it.release() }
+        gear.release()
         textures.release()
     }
 
@@ -171,6 +185,7 @@ class WhooshScene(
         screen?.leave()
         screen = to
         taps.clear()
+        onLively(to.lively)
         to.enter(hand)
     }
 

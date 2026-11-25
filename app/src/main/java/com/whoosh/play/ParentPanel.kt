@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.whoosh.audio.Tracks
 import com.whoosh.game.Vec2
 import com.whoosh.render.GlStage
 
@@ -35,6 +40,7 @@ data class PanelState(
     val tv: String?,
     val lag: String?,
     val taping: Boolean,
+    val music: Boolean,
     val testBuild: Boolean,
 )
 
@@ -42,6 +48,7 @@ class PanelActions(
     val onTap: (Vec2) -> Unit,
     val onHub: () -> Unit,
     val onMirror: () -> Unit,
+    val onMusic: () -> Unit,
     val onChoice: (Choice) -> Unit,
     val onColour: () -> Unit,
     val onStats: () -> Unit,
@@ -57,6 +64,7 @@ class PanelActions(
 @Composable
 fun ParentPanel(state: PanelState, stage: GlStage, actions: PanelActions) {
     var open by remember { mutableStateOf(false) }
+    var credits by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (state.tv == null) {
@@ -80,9 +88,26 @@ fun ParentPanel(state: PanelState, stage: GlStage, actions: PanelActions) {
                     Button(actions.onAllow) { Text(stringResource(R.string.allow_camera)) }
                 }
             }
-            if (open) Buttons(state, actions, Modifier.align(Alignment.BottomCenter))
+            if (open) Buttons(state, actions, { credits = true }, Modifier.align(Alignment.BottomCenter))
+            if (credits) Credits { credits = false }
         }
     }
+}
+
+/** CC BY asks for these names to be shown to whoever uses the app. */
+@Composable
+private fun Credits(onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.close)) } },
+        title = { Text(stringResource(R.string.credits)) },
+        text = {
+            Text(
+                stringResource(R.string.credits_text, Tracks.licensed.joinToString(", ") { it.title }),
+                Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+    )
 }
 
 @Composable
@@ -94,7 +119,12 @@ private fun Note(text: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Buttons(state: PanelState, actions: PanelActions, modifier: Modifier) {
+private fun Buttons(
+    state: PanelState,
+    actions: PanelActions,
+    onCredits: () -> Unit,
+    modifier: Modifier,
+) {
     val choice = state.choice
     Surface(modifier, color = Color(0xCC000000)) {
         FlowRow(
@@ -102,6 +132,10 @@ private fun Buttons(state: PanelState, actions: PanelActions, modifier: Modifier
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(actions.onHub) { Text(stringResource(R.string.hub)) }
+            OutlinedButton(actions.onMusic) {
+                Text(stringResource(if (state.music) R.string.music_off else R.string.music_on))
+            }
+            OutlinedButton(onCredits) { Text(stringResource(R.string.credits)) }
             OutlinedButton(actions.onMirror) { Text(stringResource(R.string.mirror)) }
             OutlinedButton({ actions.onChoice(choice.copy(people = 3 - choice.people)) }) {
                 Text(stringResource(if (choice.people == 1) R.string.two_players else R.string.one_player))

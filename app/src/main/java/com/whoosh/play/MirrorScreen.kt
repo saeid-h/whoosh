@@ -29,6 +29,8 @@ class MirrorScreen(
     @Volatile private var zero = false
     @Volatile private var lagWanted = false
 
+    override val lively get() = true
+
     override var colour = 1f
         private set
 
@@ -44,7 +46,11 @@ class MirrorScreen(
         zero = true
     }
 
-    override fun enter(hand: Stagehand) = hand.kit.paint.clear()
+    override fun enter(hand: Stagehand) {
+        hand.kit.paint.clear()
+        // The delay test's beeps must be heard.
+        hand.music(null)
+    }
 
     override fun update(
         hand: Stagehand, dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long, tap: Vec2?,

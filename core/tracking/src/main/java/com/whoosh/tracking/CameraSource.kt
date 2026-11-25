@@ -42,6 +42,7 @@ class CameraSource(
     private var seekers = emptyList<Seeker>()
     private val helper = Executors.newSingleThreadExecutor()
     private var feed: CameraFeed? = null
+    val pace = Pace()
     private val lock = PlayerLock(setup.people)
     private var lastNs = 0L
     @Volatile private var framing = Framing.widest(ASPECT)
@@ -117,6 +118,7 @@ class CameraSource(
 
     private fun handle(picture: Picture) {
         if (seekers.isEmpty()) return picture.close()
+        if (lastNs != 0L && !pace.due(picture.timeNs - lastNs)) return picture.close()
         val began = SystemClock.elapsedRealtimeNanos()
         val view = framing
         val bodies = find(picture, view)
@@ -126,6 +128,8 @@ class CameraSource(
         lastNs = picture.timeNs
         val players = lock.update(bodies, dt.coerceIn(0f, 0.25f))
         playersSeen = players.size
+        pace.update(dt, players.size)
+        feed?.limit(pace.wanted)
         if (reframe && players.size == setup.people) {
             reframe = false
             framing = frame(players, view)

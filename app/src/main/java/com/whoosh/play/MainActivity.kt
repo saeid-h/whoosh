@@ -14,10 +14,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.whoosh.audio.Music
 import com.whoosh.audio.Sounds
 import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
@@ -30,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var scene: WhooshScene
     private lateinit var mirror: MirrorScreen
     private lateinit var sounds: Sounds
+    private lateinit var music: Music
     private lateinit var stage: GlStage
     private lateinit var session: Session
     private lateinit var tv: TvOutput
@@ -41,6 +44,14 @@ class MainActivity : ComponentActivity() {
     private var allowed by mutableStateOf(false)
     private var lag by mutableStateOf<String?>(null)
     private var taping by mutableStateOf(false)
+    private var musicOn by mutableStateOf(true)
+    private val settings by lazy { getSharedPreferences("whoosh", MODE_PRIVATE) }
+
+    private val power by lazy { getSystemService(PowerManager::class.java) }
+    private val heatListener = PowerManager.OnThermalStatusChangedListener { session.heat = it }
+
+    /** Test builds can stay on the phone's own screen: `--ez phone true`. */
+    private val useTv get() = !(debuggable && intent.getBooleanExtra("phone", false))
 
     private val debuggable get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
@@ -56,6 +67,12 @@ class MainActivity : ComponentActivity() {
         val persian = resources.configuration.locales[0].language == "fa"
         val font = if (persian) com.whoosh.ui.R.font.lalezar else com.whoosh.ui.R.font.bangers
         sounds = Sounds(this)
+        music = Music(this)
+        // Test builds can be run at night: `--ez quiet true`.
+        val quiet = debuggable && intent.getBooleanExtra("quiet", false)
+        sounds.muted = quiet
+        musicOn = settings.getBoolean(MUSIC, true) && !quiet
+        music.on = musicOn
         mirror = newMirror()
         scene = WhooshScene(
             face = checkNotNull(ResourcesCompat.getFont(this, font)),
@@ -67,6 +84,8 @@ class MainActivity : ComponentActivity() {
             stats = ::stats,
             onPeople = { people -> runOnUiThread { people(people) } },
             onFrame = { runOnUiThread { session.frameAgain() } },
+            onMusic = { mood -> runOnUiThread { music.play(mood) } },
+            onLively = { lively -> runOnUiThread { session.lively = lively } },
         )
         stage = GlStage(scene)
         session = Session(this, scene::offer) { runOnUiThread { problem = it } }
@@ -75,12 +94,13 @@ class MainActivity : ComponentActivity() {
         allowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         setContent {
             ParentPanel(
-                PanelState(choice, allowed, problem, tvName, lag, taping, debuggable),
+                PanelState(choice, allowed, problem, tvName, lag, taping, musicOn, debuggable),
                 stage,
                 PanelActions(
                     onTap = scene::tap,
                     onHub = { scene.request(Hub()) },
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
+                    onMusic = ::toggleMusic,
                     onChoice = ::choose,
                     onColour = { mirror.toggleColour() },
                     onStats = { scene.showStats = !scene.showStats },
@@ -97,21 +117,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        tv.start()
+        power.addThermalStatusListener(heatListener)
+        if (useTv) tv.start()
+        music.show(true)
         if (allowed || choice.source != SourceKind.CAMERA) restart()
         else ask.launch(Manifest.permission.CAMERA)
     }
 
     override fun onPause() {
+        music.show(false)
         session.stop()
         taping = false
-        tv.stop()
+        power.removeThermalStatusListener(heatListener)
+        if (useTv) tv.stop()
         super.onPause()
     }
 
     override fun onDestroy() {
         stage.release()
         sounds.release()
+        music.release()
         tone?.release()
         super.onDestroy()
     }
@@ -130,6 +155,12 @@ class MainActivity : ComponentActivity() {
     /** A screen asked for this many players; the camera restarts only when that changes. */
     private fun people(count: Int) {
         if (choice.people != count) choose(choice.copy(people = count))
+    }
+
+    private fun toggleMusic() {
+        musicOn = !musicOn
+        music.on = musicOn
+        settings.edit { putBoolean(MUSIC, musicOn) }
     }
 
     private fun newMirror() = MirrorScreen(::beep) { runOnUiThread { lag = describe(it) } }
@@ -165,8 +196,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stats(): String {
-        val heat = getSystemService(PowerManager::class.java).currentThermalStatus
-        return "${session.stats()}, heat $heat"
+        return "${session.stats()}, heat ${session.heat}"
     }
 
     private fun beep() {
@@ -190,3 +220,5 @@ class MainActivity : ComponentActivity() {
 
 /** The family. A new game is one module and one line here. */
 private val GAMES: List<Game> = listOf(FruitGame())
+
+private const val MUSIC = "music"

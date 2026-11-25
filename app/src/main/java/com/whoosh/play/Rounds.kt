@@ -1,5 +1,6 @@
 package com.whoosh.play
 
+import com.whoosh.audio.Mood
 import com.whoosh.audio.Sfx
 import com.whoosh.game.Level
 import com.whoosh.game.Player
@@ -22,11 +23,14 @@ class StepIn(private val game: Game, private val people: Int, private val level:
     private var framed = false
     private var age = 0f
 
+    override val lively get() = true
+
     override val colour: Float get() = (1f - count / COUNT_S).coerceIn(0f, 1f)
 
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         hand.setPeople(people)
+        hand.music(if (level == Level.KID) Mood.KID else Mood.HERO)
     }
 
     override fun update(
@@ -100,6 +104,8 @@ class Playing(private val game: Game, private val people: Int, private val level
     private val pause = HoldTimer(Tokens.PAUSE_HOLD_S)
     private val resume = HoldTimer()
     private val home = HoldTimer()
+
+    override val lively get() = true
 
     override val colour: Float get() = round?.colour ?: 0f
 

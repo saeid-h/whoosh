@@ -22,8 +22,11 @@ class Sounds(context: Context) {
         context.assets.openFd("sfx/${sfx.name.lowercase()}.wav").use { pool.load(it, 1) }
     }
 
+    var muted = false
+
     /** [pitch] 0.5 to 2. A little variety keeps many splats from sounding like a machine. */
     fun play(sfx: Sfx, volume: Float = 1f, pitch: Float = 1f) {
+        if (muted) return
         pool.play(ids.getValue(sfx), volume, volume, 1, 0, pitch)
     }
 
