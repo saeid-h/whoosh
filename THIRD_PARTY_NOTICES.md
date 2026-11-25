@@ -13,6 +13,14 @@ A unit test fails when a file under `src/main/assets` or `src/main/res/font` has
 | `core/ui/src/main/res/font/lalezar.ttf` | Lalezar, by The Lalezar Project Authors | <https://github.com/BornaIz/Lalezar> | SIL OFL 1.1, [text](licenses/lalezar-OFL.txt) |
 | `core/tracking/src/main/assets/pose_landmarker_full.task` | MediaPipe Pose Landmarker, Full, by Google | <https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker> | Apache-2.0 |
 
+## Made for Whoosh
+
+Not third-party; listed so that every bundled file has an entry.
+
+| Path | Made by |
+| --- | --- |
+| `core/audio/src/main/assets/sfx/` | `assets-src/sfx.py` |
+
 ## Downloaded at build time, not included
 
 These are fetched from their public sources by the build tools on the machine that builds, under
