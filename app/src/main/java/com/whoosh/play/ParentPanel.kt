@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.whoosh.game.Vec2
 import com.whoosh.render.GlStage
 
 data class PanelState(
@@ -38,6 +39,9 @@ data class PanelState(
 )
 
 class PanelActions(
+    val onTap: (Vec2) -> Unit,
+    val onHub: () -> Unit,
+    val onMirror: () -> Unit,
     val onChoice: (Choice) -> Unit,
     val onColour: () -> Unit,
     val onStats: () -> Unit,
@@ -56,7 +60,7 @@ fun ParentPanel(state: PanelState, stage: GlStage, actions: PanelActions) {
     MaterialTheme(colorScheme = darkColorScheme()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (state.tv == null) {
-                AndroidView({ StageView(it, stage) }, Modifier.align(Alignment.Center))
+                AndroidView({ StageView(it, stage, actions.onTap) }, Modifier.align(Alignment.Center))
             } else {
                 Text(
                     stringResource(R.string.on_tv, state.tv),
@@ -97,7 +101,9 @@ private fun Buttons(state: PanelState, actions: PanelActions, modifier: Modifier
             Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button({ actions.onChoice(choice.copy(people = 3 - choice.people)) }) {
+            Button(actions.onHub) { Text(stringResource(R.string.hub)) }
+            OutlinedButton(actions.onMirror) { Text(stringResource(R.string.mirror)) }
+            OutlinedButton({ actions.onChoice(choice.copy(people = 3 - choice.people)) }) {
                 Text(stringResource(if (choice.people == 1) R.string.two_players else R.string.one_player))
             }
             OutlinedButton(actions.onFrame) { Text(stringResource(R.string.frame_again)) }

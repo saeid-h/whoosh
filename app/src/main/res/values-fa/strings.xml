@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">ووش</string>
+  <string name="hub">بازی‌ها</string>
+  <string name="mirror">آزمایش آینه</string>
+  <string-array name="burst_words">
+    <item>شِلِپ!</item>
+    <item>بوم!</item>
+    <item>وای!</item>
+    <item>شَترَق!</item>
+    <item>آفرین!</item>
+  </string-array>
   <string name="parent">والدین</string>
   <string name="on_tv">در حال پخش روی %1$s</string>
   <string name="allow_camera">اجازهٔ دوربین</string>

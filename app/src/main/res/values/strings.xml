@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Whoosh</string>
+  <string name="hub">Games</string>
+  <string name="mirror">Mirror test</string>
+  <string-array name="burst_words">
+    <item>KA-SPLASH!</item>
+    <item>POW!</item>
+    <item>WOW!</item>
+    <item>BAM!</item>
+    <item>ZAP!</item>
+  </string-array>
   <string name="parent">Parent</string>
   <string name="on_tv">Playing on %1$s</string>
   <string name="allow_camera">Allow the camera</string>

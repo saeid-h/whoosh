@@ -18,12 +18,18 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.whoosh.audio.Sounds
+import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
+import com.whoosh.game.Level
 import com.whoosh.render.GlStage
 import com.whoosh.tracking.Facing
+import com.whoosh.ui.Game
 
 class MainActivity : ComponentActivity() {
-    private lateinit var scene: SeeYourselfScene
+    private lateinit var scene: WhooshScene
+    private lateinit var mirror: MirrorScreen
+    private lateinit var sounds: Sounds
     private lateinit var stage: GlStage
     private lateinit var session: Session
     private lateinit var tv: TvOutput
@@ -47,8 +53,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(saved)
         // Players stand away from the phone and never touch it during a round.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val face = checkNotNull(ResourcesCompat.getFont(this, com.whoosh.ui.R.font.bangers))
-        scene = SeeYourselfScene(face, ::beep, { runOnUiThread { lag = describe(it) } }, ::stats)
+        val persian = resources.configuration.locales[0].language == "fa"
+        val font = if (persian) com.whoosh.ui.R.font.lalezar else com.whoosh.ui.R.font.bangers
+        sounds = Sounds(this)
+        mirror = newMirror()
+        scene = WhooshScene(
+            face = checkNotNull(ResourcesCompat.getFont(this, font)),
+            games = GAMES,
+            first = ::firstScreen,
+            title = { getString(it) },
+            words = resources.getStringArray(R.array.burst_words).toList(),
+            sounds = sounds,
+            stats = ::stats,
+            onPeople = { people -> runOnUiThread { people(people) } },
+            onFrame = { runOnUiThread { session.frameAgain() } },
+        )
         stage = GlStage(scene)
         session = Session(this, scene::offer) { runOnUiThread { problem = it } }
         tv = TvOutput(this, stage) { tvName = it }
@@ -59,12 +78,15 @@ class MainActivity : ComponentActivity() {
                 PanelState(choice, allowed, problem, tvName, lag, taping, debuggable),
                 stage,
                 PanelActions(
+                    onTap = scene::tap,
+                    onHub = { scene.request(Hub()) },
+                    onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onChoice = ::choose,
-                    onColour = { scene.colour = if (scene.colour > 0.5f) 0f else 1f },
+                    onColour = { mirror.toggleColour() },
                     onStats = { scene.showStats = !scene.showStats },
-                    onZero = scene::resetCounts,
+                    onZero = { mirror.resetCounts() },
                     onFrame = { session.frameAgain() },
-                    onLagTest = { lag = null; scene.startLagTest() },
+                    onLagTest = { lag = null; mirror.startLagTest() },
                     onTape = { session.setTaping(!session.taping); taping = session.taping },
                     onDeleteTapes = { session.deleteTapes(); taping = false },
                     onAllow = { ask.launch(Manifest.permission.CAMERA) },
@@ -89,6 +111,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         stage.release()
+        sounds.release()
         tone?.release()
         super.onDestroy()
     }
@@ -102,6 +125,23 @@ class MainActivity : ComponentActivity() {
     private fun choose(new: Choice) {
         choice = new.copy(facing = null)
         restart()
+    }
+
+    /** A screen asked for this many players; the camera restarts only when that changes. */
+    private fun people(count: Int) {
+        if (choice.people != count) choose(choice.copy(people = count))
+    }
+
+    private fun newMirror() = MirrorScreen(::beep) { runOnUiThread { lag = describe(it) } }
+
+    /** Test builds can jump to a round: `--es screen fruit --es level hero`. */
+    private fun firstScreen(): Screen {
+        val level = if (intent.getStringExtra("level") == "hero") Level.HERO else Level.KID
+        return when (if (debuggable) intent.getStringExtra("screen") else null) {
+            "mirror" -> mirror
+            "fruit" -> StepIn(GAMES.first(), intent.getIntExtra("people", 1).coerceIn(1, 2), level)
+            else -> Hub()
+        }
     }
 
     private fun restart() {
@@ -126,7 +166,7 @@ class MainActivity : ComponentActivity() {
 
     private fun stats(): String {
         val heat = getSystemService(PowerManager::class.java).currentThermalStatus
-        return "${session.stats()}, ${(scene.slowFrames() * 100).toInt()}% slow, heat $heat"
+        return "${session.stats()}, heat $heat"
     }
 
     private fun beep() {
@@ -147,3 +187,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** The family. A new game is one module and one line here. */
+private val GAMES: List<Game> = listOf(FruitGame())

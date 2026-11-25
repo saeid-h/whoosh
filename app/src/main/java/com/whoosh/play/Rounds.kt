@@ -1,0 +1,173 @@
+package com.whoosh.play
+
+import com.whoosh.audio.Sfx
+import com.whoosh.game.Level
+import com.whoosh.game.Player
+import com.whoosh.game.Stage
+import com.whoosh.game.Vec2
+import com.whoosh.ui.Game
+import com.whoosh.ui.GameRound
+import com.whoosh.ui.HoldTimer
+import com.whoosh.ui.Tokens
+import com.whoosh.ui.burst
+import com.whoosh.ui.pop
+import kotlin.math.ceil
+import kotlin.math.sin
+
+/** Waits until everyone is in their place and still, then counts down. */
+class StepIn(private val game: Game, private val people: Int, private val level: Level) : Screen {
+    private var ready = 0f
+    private var count = 0f
+    private var ticked = 4
+    private var framed = false
+    private var age = 0f
+
+    override val colour: Float get() = (1f - count / COUNT_S).coerceIn(0f, 1f)
+
+    override fun enter(hand: Stagehand) {
+        hand.kit.paint.clear()
+        hand.setPeople(people)
+    }
+
+    override fun update(
+        hand: Stagehand, dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long, tap: Vec2?,
+    ) {
+        age += dt
+        val all = players.size == people && players.all { it.hands.isNotEmpty() }
+        ready = if (all) ready + dt else 0f
+        if (ready > FRAME_S && !framed) {
+            framed = true
+            hand.frameAgain()
+        }
+        // Once counting it goes on; a hand out of sight for a moment must not restart it.
+        if (ready > READY_S || count > 0f) count += dt
+        val left = ceil(COUNT_S - count).toInt()
+        if (count > 0f && left < ticked && left in 1..3) {
+            ticked = left
+            hand.kit.sounds.play(Sfx.TICK)
+        }
+        if (count >= COUNT_S) {
+            hand.kit.sounds.play(Sfx.GO)
+            hand.go(Playing(game, people, level))
+        }
+    }
+
+    override fun draw(hand: Stagehand, players: List<Player>) {
+        val painter = hand.kit.painter
+        for (slot in 0 until people) {
+            val here = players.any { it.slot == slot }
+            val at = Vec2(Stage.WIDTH * (slot + 0.5f) / people, 0.9f)
+            val tint = if (!here) Tokens.QUIET else if (slot == 0) Tokens.P1 else Tokens.P2
+            val grow = 1f + if (here) 0f else 0.08f * sin(age * 5f)
+            painter.ring(at, 0.16f * grow, 0.045f, Tokens.INK)
+            painter.ring(at, 0.16f * grow, 0.028f, tint)
+        }
+        if (people == 2 && players.isEmpty()) drawTurnPhone(hand)
+        drawHands(painter, players)
+        if (count > 0f) {
+            val left = ceil(COUNT_S - count).toInt()
+            val middle = Vec2(Stage.WIDTH / 2, 0.4f)
+            val size = 0.26f * pop(count - (COUNT_S - left), 0.3f)
+            painter.burst(middle, size, Tokens.GOOD, turn = left * 0.4f)
+            hand.kit.say(left.toString(), middle, size * 1.1f)
+        }
+    }
+
+    /** A phone turning round: the rear camera must face the players. */
+    private fun drawTurnPhone(hand: Stagehand) {
+        val painter = hand.kit.painter
+        val middle = Vec2(Stage.WIDTH / 2, 0.42f)
+        val face = kotlin.math.cos(age * 2f)
+        val half = 0.20f * kotlin.math.abs(face) + 0.02f
+        painter.rect(middle.x - half - 0.015f, middle.y - 0.125f, half * 2 + 0.03f, 0.25f, Tokens.INK)
+        painter.rect(middle.x - half, middle.y - 0.11f, half * 2, 0.22f, if (face > 0) Tokens.PAINT[4] else Tokens.QUIET)
+        if (face < -0.2f) painter.disc(middle + Vec2(half * 0.6f, -0.05f), 0.03f, Tokens.INK)
+        painter.ring(middle, 0.32f, 0.03f, Tokens.INK, 0.8f)
+        painter.ring(middle, 0.32f, 0.018f, Tokens.GOOD, 0.8f)
+    }
+
+    private companion object {
+        const val FRAME_S = 0.3f
+        const val READY_S = 1.2f
+        const val COUNT_S = 3f
+    }
+}
+
+/** A round, with a pause that takes a deliberate hold. */
+class Playing(private val game: Game, private val people: Int, private val level: Level) : Screen {
+    private var round: GameRound? = null
+    private var paused = false
+    private val pause = HoldTimer(Tokens.PAUSE_HOLD_S)
+    private val resume = HoldTimer()
+    private val home = HoldTimer()
+
+    override val colour: Float get() = round?.colour ?: 0f
+
+    override fun enter(hand: Stagehand) {
+        hand.kit.paint.clear()
+        round = game.start(hand.kit, level, people, System.nanoTime().toInt())
+    }
+
+    override fun update(
+        hand: Stagehand, dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long, tap: Vec2?,
+    ) {
+        val hands = players.flatMap { p -> p.hands.map { it.at } }
+        fun hit(at: Vec2, radius: Float) = tap != null && (tap - at).length < radius
+        if (paused) {
+            if (resume.update(dt, hands, RESUME, Tokens.TARGET) || hit(RESUME, Tokens.TARGET)) {
+                hand.kit.sounds.play(Sfx.CHOOSE)
+                paused = false
+            }
+            if (home.update(dt, hands, HOME, Tokens.TARGET) || hit(HOME, Tokens.TARGET)) {
+                hand.kit.sounds.play(Sfx.CHOOSE)
+                hand.go(Hub())
+            }
+            return
+        }
+        if (pause.update(dt, hands, CORNER, CORNER_SIZE) || hit(CORNER, CORNER_SIZE * 1.3f)) {
+            hand.kit.sounds.play(Sfx.CHOOSE)
+            paused = true
+            return
+        }
+        val playing = round ?: return
+        playing.update(dt, players, fresh)
+        playing.stars?.let { hand.go(Result(game, people, level, it)) }
+    }
+
+    override fun draw(hand: Stagehand, players: List<Player>) {
+        round?.draw(players)
+        val painter = hand.kit.painter
+        if (paused) return drawPaused(hand, players)
+        painter.disc(CORNER, 0.05f, Tokens.INK)
+        for (x in listOf(-0.016f, 0.016f)) painter.rect(CORNER.x + x - 0.008f, CORNER.y - 0.022f, 0.016f, 0.044f, Tokens.PAPER)
+        if (pause.part > 0f) painter.ring(CORNER, 0.062f, 0.016f, Tokens.GOOD, pause.part)
+    }
+
+    override fun leave() {
+        round?.release()
+        round = null
+    }
+
+    private fun drawPaused(hand: Stagehand, players: List<Player>) {
+        val painter = hand.kit.painter
+        painter.rect(0f, 0f, Stage.WIDTH, 1f, 0xB017131F.toInt())
+        for ((at, tint, timer) in listOf(
+            Triple(RESUME, Tokens.PAINT[3], resume), Triple(HOME, Tokens.PAINT[4], home),
+        )) {
+            painter.disc(at, Tokens.TARGET + 0.012f, Tokens.INK)
+            painter.disc(at, Tokens.TARGET, tint)
+            if (timer.part > 0f) painter.ring(at, Tokens.TARGET * 1.2f, 0.02f, Tokens.GOOD, timer.part)
+        }
+        painter.triangle(RESUME + Vec2(-0.045f, -0.07f), RESUME + Vec2(0.08f, 0f), RESUME + Vec2(-0.045f, 0.07f), Tokens.PAPER)
+        painter.triangle(HOME + Vec2(-0.085f, -0.005f), HOME + Vec2(0.085f, -0.005f), HOME + Vec2(0f, -0.085f), Tokens.PAPER)
+        painter.rect(HOME.x - 0.055f, HOME.y - 0.01f, 0.11f, 0.075f, Tokens.PAPER)
+        drawHands(painter, players)
+    }
+
+    private companion object {
+        val CORNER = Vec2(Stage.WIDTH / 2, 0.925f)
+        const val CORNER_SIZE = 0.075f
+        val RESUME = Vec2(Stage.WIDTH / 2 - 0.26f, 0.45f)
+        val HOME = Vec2(Stage.WIDTH / 2 + 0.26f, 0.45f)
+    }
+}
