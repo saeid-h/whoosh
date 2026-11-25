@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Whoosh</string>
-  <string name="title">WHOOSH!</string>
+  <string name="parent">Parent</string>
+  <string name="on_tv">Playing on %1$s</string>
+  <string name="allow_camera">Allow the camera</string>
+  <string name="one_player">One player</string>
+  <string name="two_players">Two players (turn the phone)</string>
+  <string name="frame_again">Frame players</string>
+  <string name="ink_or_colour">Ink / colour</string>
+  <string name="zero_counts">Zero counts</string>
+  <string name="tv_test">Delay test</string>
+  <string name="numbers">Numbers</string>
+  <string name="start_tape">Record skeleton</string>
+  <string name="stop_tape">Stop recording</string>
+  <string name="delete_tapes">Delete recordings</string>
+  <string name="lag_result">Delay %1$d ms, give or take %2$d (%3$d claps)</string>
+  <string name="lag_unclear">Not clear enough. Clap on each flash and try again.</string>
 </resources>

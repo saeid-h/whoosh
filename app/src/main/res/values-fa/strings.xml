@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">ووش</string>
-  <string name="title">ووش!</string>
+  <string name="parent">والدین</string>
+  <string name="on_tv">در حال پخش روی %1$s</string>
+  <string name="allow_camera">اجازهٔ دوربین</string>
+  <string name="one_player">یک بازیکن</string>
+  <string name="two_players">دو بازیکن (گوشی را برگردانید)</string>
+  <string name="frame_again">تنظیم کادر</string>
+  <string name="ink_or_colour">سیاه‌وسفید / رنگی</string>
+  <string name="zero_counts">صفر کردن شمارش</string>
+  <string name="tv_test">آزمایش تأخیر</string>
+  <string name="numbers">اعداد</string>
+  <string name="start_tape">ضبط اسکلت</string>
+  <string name="stop_tape">پایان ضبط</string>
+  <string name="delete_tapes">حذف ضبط‌ها</string>
+  <string name="lag_result">تأخیر %1$d میلی‌ثانیه، با خطای %2$d (%3$d دست‌زدن)</string>
+  <string name="lag_unclear">واضح نبود. با هر چشمک دست بزنید و دوباره امتحان کنید.</string>
 </resources>

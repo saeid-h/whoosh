@@ -25,6 +25,8 @@ android {
 }
 
 dependencies {
+  implementation(project(":core:render"))
+  implementation(project(":core:tracking"))
   implementation(project(":core:ui"))
   implementation(project(":games:beat"))
   implementation(project(":games:fruit"))
