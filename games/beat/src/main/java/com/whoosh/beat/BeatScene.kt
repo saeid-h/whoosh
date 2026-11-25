@@ -12,11 +12,12 @@ import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
 import com.whoosh.render.Painter
 import com.whoosh.ui.GameRound
+import com.whoosh.ui.HeroHands
 import com.whoosh.ui.Hud
 import com.whoosh.ui.Kit
-import com.whoosh.ui.Ribbon
 import com.whoosh.ui.Tokens
 import com.whoosh.ui.burst
+import com.whoosh.ui.hand
 import com.whoosh.ui.pop
 import kotlin.math.PI
 import kotlin.math.abs
@@ -47,7 +48,7 @@ internal class BeatScene(
     private val pops = mutableListOf<Pop>()
     private val drops = mutableListOf<Drop>()
     private val shouts = mutableListOf<Shout>()
-    private val ribbons = HashMap<Pair<Int, Side>, Ribbon>()
+    private val hands = HeroHands(kit, ribbonS = 0.16f, calls = false)
     private var clock = 0f
     private var songTime = part.from
     private var shown = 0f
@@ -79,7 +80,7 @@ internal class BeatScene(
             silent += dt
         }
         if (fresh) {
-            follow(players)
+            hands.follow(players, clock)
             judge(players, timeNs, now)
         }
         shown += (round.colour - shown) * min(1f, dt * 3f)
@@ -138,7 +139,11 @@ internal class BeatScene(
             drops += Drop(at, out, size * (0.06f + 0.10f * random.nextFloat()), Tokens.PAINT[random.nextInt(6)])
         }
         when {
-            note.boom -> kit.sounds.play(Sfx.BOOM)
+            note.boom -> {
+                kit.sounds.play(Sfx.BOOM)
+                // On the beat, unlike a swing.
+                if (note.side == Side.RIGHT) kit.sounds.play(kit.hero(note.slot).call, 0.6f)
+            }
             note.shared -> kit.sounds.play(Sfx.THUD, 1f, if (note.slot == 0) 0.8f else 1f)
             note.spot == Spot.LEFT_HIGH || note.spot == Spot.RIGHT_HIGH -> kit.sounds.play(Sfx.CYMBAL, 0.7f)
             else -> kit.sounds.play(Sfx.DRUM, 0.9f, if (note.side == Side.LEFT) 0.9f else 1.15f)
@@ -168,13 +173,6 @@ internal class BeatScene(
     private fun shout(text: String, at: Vec2, size: Float) {
         val x = at.x.coerceIn(size * 1.2f, Stage.WIDTH - size * 1.2f)
         shouts += Shout(text, Vec2(x, at.y.coerceIn(0.24f, 0.8f)), size)
-    }
-
-    private fun follow(players: List<Player>) {
-        for (player in players) for (side in Side.entries) {
-            val at = (if (side == Side.LEFT) player.left else player.right)?.at
-            ribbons.getOrPut(player.slot to side) { Ribbon(0.16f) }.follow(at, clock)
-        }
     }
 
     private fun animate(dt: Float) {
@@ -274,18 +272,9 @@ internal class BeatScene(
     }
 
     private fun drawHands(players: List<Player>) {
-        for (player in players) for (side in Side.entries) {
-            val width = player.body.scale * 0.22f
-            ribbons[player.slot to side]?.draw(kit.painter, width, tintOf(side))
-            val at = (if (side == Side.LEFT) player.left else player.right)?.at ?: continue
-            if (side == Side.LEFT) {
-                kit.painter.disc(at, width, Tokens.INK)
-                kit.painter.disc(at, width * 0.72f, Tokens.LEFT)
-            } else {
-                kit.painter.diamond(at, width * 1.3f, Tokens.INK)
-                kit.painter.diamond(at, width * 0.95f, Tokens.RIGHT)
-            }
-        }
+        fun width(player: Player) = player.body.scale * 0.22f
+        hands.draw(players, clock, ::width)
+        for (player in players) for (hand in player.hands) kit.painter.hand(hand.side, hand.at, width(player))
     }
 
     private fun tintOf(side: Side) = if (side == Side.LEFT) Tokens.LEFT else Tokens.RIGHT

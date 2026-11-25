@@ -2,9 +2,7 @@ package com.whoosh.fruit
 
 import com.whoosh.audio.Line
 import com.whoosh.audio.Sfx
-import com.whoosh.game.Hand
 import com.whoosh.game.Player
-import com.whoosh.game.Side
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
 import com.whoosh.render.MeshSlicer
@@ -13,11 +11,12 @@ import com.whoosh.render.Solid
 import com.whoosh.render.Turn
 import com.whoosh.render.Vec3
 import com.whoosh.ui.GameRound
+import com.whoosh.ui.HeroHands
 import com.whoosh.ui.Hud
 import com.whoosh.ui.Kit
-import com.whoosh.ui.Ribbon
 import com.whoosh.ui.Tokens
 import com.whoosh.ui.burst
+import com.whoosh.ui.hand
 import com.whoosh.ui.pop
 import java.util.concurrent.Callable
 import java.util.concurrent.Future
@@ -63,7 +62,7 @@ internal class FruitScene(
     private val drops = mutableListOf<Drop>()
     private val splashes = mutableListOf<Splash>()
     private val shouts = mutableListOf<Shout>()
-    private val ribbons = HashMap<Pair<Int, Side>, Ribbon>()
+    private val hands = HeroHands(kit, ribbonS = 0.22f, calls = true)
     private var slowFor = 0f
     private var giantShake = 0f
     private var clock = 0f
@@ -82,7 +81,7 @@ internal class FruitScene(
         val step = if (slowFor > 0f) dt * SLOW else dt
         round.update(step, players, fresh).forEach(::happen)
         shownColour += (round.colour - shownColour) * min(1f, dt * 3f)
-        if (fresh) follow(players)
+        if (fresh) hands.follow(players, clock)
         animate(step)
     }
 
@@ -235,13 +234,6 @@ internal class FruitScene(
         drops += Drop(at, out + way * (0.5f * random.nextFloat()), size * (0.08f + 0.14f * random.nextFloat()), colour)
     }
 
-    private fun follow(players: List<Player>) {
-        for (player in players) for (side in Side.entries) {
-            val hand: Hand? = if (side == Side.LEFT) player.left else player.right
-            ribbons.getOrPut(player.slot to side) { Ribbon() }.follow(hand?.at, clock)
-        }
-    }
-
     private fun animate(dt: Float) {
         giantShake -= dt
         for (p in pieces) {
@@ -319,20 +311,13 @@ internal class FruitScene(
     }
 
     private fun drawHands(players: List<Player>) {
-        for (player in players) for (side in Side.entries) {
-            val strong = if (round.superHands(player.slot)) 1.7f else 1f
-            val tint = if (side == Side.LEFT) Tokens.LEFT else Tokens.RIGHT
-            val width = player.body.scale * 0.26f * strong
-            ribbons[player.slot to side]?.draw(kit.painter, width, tint)
-            val hand = (if (side == Side.LEFT) player.left else player.right) ?: continue
-            if (strong > 1f) kit.painter.burst(hand.at, width * 1.5f, Tokens.GOOD, 9, clock * 3f)
-            if (side == Side.LEFT) {
-                kit.painter.disc(hand.at, width * 0.85f, Tokens.INK)
-                kit.painter.disc(hand.at, width * 0.62f, tint)
-            } else {
-                kit.painter.diamond(hand.at, width * 1.1f, Tokens.INK)
-                kit.painter.diamond(hand.at, width * 0.8f, tint)
-            }
+        fun strong(player: Player) = round.superHands(player.slot)
+        fun width(player: Player) = player.body.scale * 0.26f * if (strong(player)) 1.7f else 1f
+        hands.draw(players, clock, ::width)
+        for (player in players) for (hand in player.hands) {
+            val width = width(player)
+            if (strong(player)) kit.painter.burst(hand.at, width * 1.5f, Tokens.GOOD, 9, clock * 3f)
+            kit.painter.hand(hand.side, hand.at, width * 0.85f)
         }
     }
 

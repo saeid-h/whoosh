@@ -1,5 +1,6 @@
 package com.whoosh.ui
 
+import com.whoosh.audio.Sfx
 import com.whoosh.render.Mesh
 import com.whoosh.render.Solids
 import com.whoosh.render.Vec3
@@ -10,11 +11,11 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /** Names are placeholders until the players choose their own. [skin] and [suit] colour the figure. */
-enum class Hero(val skin: Int, val suit: Int, val band: Int) {
-    LION(0xFFFFB52E.toInt(), 0xFFE5342E.toInt(), 0xFFE5342E.toInt()),
-    OWL(0xFF9FB4D9.toInt(), 0xFF2C6BE0.toInt(), 0xFFFFCF2E.toInt()),
-    ROBOT(0xFFC9D3DC.toInt(), 0xFF17A6A6.toInt(), 0xFF2CE0D0.toInt()),
-    TRICERATOPS(0xFF7CC552.toInt(), 0xFFFF8A1F.toInt(), 0xFFFF8A1F.toInt()),
+enum class Hero(val skin: Int, val suit: Int, val band: Int, val call: Sfx) {
+    LION(0xFFFFB52E.toInt(), 0xFFE5342E.toInt(), 0xFFE5342E.toInt(), Sfx.LION),
+    OWL(0xFF9FB4D9.toInt(), 0xFF2C6BE0.toInt(), 0xFFFFCF2E.toInt(), Sfx.OWL),
+    ROBOT(0xFFC9D3DC.toInt(), 0xFF17A6A6.toInt(), 0xFF2CE0D0.toInt(), Sfx.ROBOT),
+    TRICERATOPS(0xFF7CC552.toInt(), 0xFFFF8A1F.toInt(), 0xFFFF8A1F.toInt(), Sfx.TRICERATOPS),
 }
 
 /**

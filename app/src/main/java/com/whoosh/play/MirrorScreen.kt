@@ -11,6 +11,7 @@ import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
 import com.whoosh.ui.Ribbon
 import com.whoosh.ui.Tokens
+import com.whoosh.ui.hand
 
 /** For parents: a ribbon and a swing counter on each hand, and the delay test. */
 class MirrorScreen(
@@ -81,7 +82,7 @@ class MirrorScreen(
             val size = player.body.scale
             swing.ribbon.draw(painter, size * 0.24f, if (side == Side.LEFT) Tokens.LEFT else Tokens.RIGHT)
             val at = (if (side == Side.LEFT) player.left else player.right)?.at ?: continue
-            drawHand(painter, side, at, size * 0.24f)
+            painter.hand(side, at, size * 0.24f)
             hand.kit.say(swing.count.toString(), at - Vec2(0f, size * 0.55f), size * 0.5f)
         }
         lag?.let { drawLag(hand, it) }

@@ -4,7 +4,10 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 
-enum class Sfx { SWISH, SPLAT, COMBO, INK, SUPER, THUD, KASPLASH, TICK, GO, CHOOSE, STAR, MISS, DRUM, CYMBAL, BOOM }
+enum class Sfx {
+    SWISH, SPLAT, COMBO, INK, SUPER, THUD, KASPLASH, TICK, GO, CHOOSE, STAR, MISS, DRUM, CYMBAL, BOOM,
+    LION, OWL, ROBOT, TRICERATOPS,
+}
 
 /** Short sounds, over whatever music is playing. Takes no audio focus, so Spotify keeps playing. */
 class Sounds(context: Context) {

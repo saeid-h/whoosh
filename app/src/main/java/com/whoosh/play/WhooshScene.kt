@@ -143,7 +143,7 @@ class WhooshScene(
     override fun create(egl: Egl) {
         textures = PictureTextures(egl.display)
         val painter = Painter()
-        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck, delayS)
+        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck, progress::hero, delayS)
         comic = ComicPass(textures)
         gear = HeroGear()
         val figure = HeroFigure(gear)
@@ -177,7 +177,7 @@ class WhooshScene(
         }
         comic.draw(picture, map, width, height, screen?.colour ?: 1f, hand.kit.paint)
         if (seen != null && picture == null) players.forEach { drawFigure(hand.kit.painter, it) }
-        gear.draw(hand.kit, players, progress::hero)
+        gear.draw(hand.kit, players)
         screen?.draw(hand, players)
         if (showStats) hand.kit.say(stats(), Vec2(0.03f, 0.96f), 0.045f, Tokens.PAPER, align = 0f)
         hand.kit.painter.flush()
