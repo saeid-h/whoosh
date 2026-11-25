@@ -14,8 +14,14 @@ enum class Spot(val at: Vec2) {
     val side: Side get() = if (ordinal < 3) Side.LEFT else Side.RIGHT
 }
 
-/** One hit: a hand on a spot at a moment of the song. A boom is two notes at once. */
-data class Note(val id: Int, val time: Float, val slot: Int, val side: Side, val spot: Spot, val boom: Boolean)
+/**
+ * One hit: a hand on a spot at a moment of the song. A boom is two notes at once. A shared note is a hit
+ * on the drum between two players, with either hand; its spot is where it is while the other is away.
+ */
+data class Note(
+    val id: Int, val time: Float, val slot: Int, val side: Side, val spot: Spot, val boom: Boolean,
+    val shared: Boolean = false,
+)
 
 /** The part of a song that is played. */
 data class Part(val from: Float, val to: Float)
@@ -38,7 +44,10 @@ object Patterns {
         return Part((map.beats[start] - 0.5f).coerceAtLeast(0f), map.beats[start] + length)
     }
 
-    /** Two players answer each other phrase by phrase, and end every fourth phrase together. */
+    /**
+     * Two players answer each other phrase by phrase. After both have had a turn they hit the drum between
+     * them, and every fourth phrase they play together to a boom.
+     */
     fun notes(map: BeatMap, part: Part, level: Level, people: Int, random: Random): List<Note> {
         val beats = map.beats.filter { it >= part.from + LEAD_IN && it <= part.to - 1.5f }
         if (beats.isEmpty()) return emptyList()
@@ -58,8 +67,15 @@ object Patterns {
                 hand = if (hand == Side.LEFT) Side.RIGHT else Side.LEFT
                 Triple(time, step, boom)
             }
-            for ((time, step, boom) in steps) for (slot in slots) for ((side, spot) in step) {
-                out += Note(id++, time, slot, side, spot, boom)
+            for ((i, beat) in steps.withIndex()) {
+                val (time, step, boom) = beat
+                if (people == 2 && phrase % 4 == 1 && i == PHRASE - 1) {
+                    // Towards each other: player 0 stands on the left.
+                    out += Note(id++, time, 0, Side.RIGHT, Spot.RIGHT_MID, boom = false, shared = true)
+                    out += Note(id++, time, 1, Side.LEFT, Spot.LEFT_MID, boom = false, shared = true)
+                    continue
+                }
+                for (slot in slots) for ((side, spot) in step) out += Note(id++, time, slot, side, spot, boom)
             }
         }
         return out

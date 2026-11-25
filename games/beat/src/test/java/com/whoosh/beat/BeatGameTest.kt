@@ -22,11 +22,10 @@ class BeatGameTest {
         return BeatMap(beats, FloatArray(beats.size) { if (loudFrom >= 0 && beats[it] in loudFrom..loudFrom + 90f) 0.4f else 0.2f })
     }
 
-    private fun player(slot: Int, left: Vec2?, right: Vec2?): Player {
-        val x = 0.5f + slot * 0.8f
-        val points = MutableList(Joint.COUNT) { Point(Vec2(x, 0.5f), 1f) }
-        points[Joint.LEFT_SHOULDER] = Point(Vec2(x - size / 2, 0.5f), 1f)
-        points[Joint.RIGHT_SHOULDER] = Point(Vec2(x + size / 2, 0.5f), 1f)
+    private fun player(slot: Int, left: Vec2?, right: Vec2?, x: Float = 0.5f + slot * 0.8f, y: Float = 0.5f): Player {
+        val points = MutableList(Joint.COUNT) { Point(Vec2(x, y), 1f) }
+        points[Joint.LEFT_SHOULDER] = Point(Vec2(x - size / 2, y), 1f)
+        points[Joint.RIGHT_SHOULDER] = Point(Vec2(x + size / 2, y), 1f)
         fun hand(side: Side, at: Vec2?) = at?.let { Hand(side, it, it, Vec2(0f, 0f)) }
         return Player(slot, Body(points), hand(Side.LEFT, left), hand(Side.RIGHT, right))
     }
@@ -48,7 +47,7 @@ class BeatGameTest {
                         it.slot == slot && it.side == side && will.getValue(it.id) &&
                             t >= it.time + late - early && t < it.time + late + 0.08f
                     } ?: return rest(slot)
-                    return BeatRound.place(player(slot, null, null), note.spot)
+                    return round.target(note, List(people) { player(it, null, null) })!!.at
                 }
                 player(slot, at(Side.LEFT), at(Side.RIGHT))
             }
@@ -102,6 +101,56 @@ class BeatGameTest {
         val booms = notes.filter { it.boom }.groupBy { it.time }.values
         assertTrue(booms.isNotEmpty())
         assertTrue(booms.all { b -> b.size == 4 && b.map { it.slot }.distinct().size == 2 })
+    }
+
+    private fun shared(round: BeatRound) = round.notes.filter { it.shared }
+
+    @Test
+    fun bothHitTheSharedDrumAfterEachHadATurn() {
+        for (level in Level.entries) {
+            val drums = shared(round(level, people = 2)).groupBy { it.time }
+            assertTrue("$level ${drums.size}", drums.size >= 2)
+            assertTrue(drums.values.all { d -> d.map { it.slot }.toSet() == setOf(0, 1) })
+            assertTrue(shared(round(level, people = 1)).isEmpty())
+        }
+    }
+
+    @Test
+    fun theSharedDrumIsInReachOfBothAndAwayFromThePauseButton() {
+        val round = round(Level.KID, people = 2)
+        for (gap in listOf(0.3f, 0.5f, 0.8f, 1.0f)) for (y in listOf(0.3f, 0.5f, 0.8f)) {
+            fun at(slot: Int) = player(slot, null, null, 0.889f + (slot - 0.5f) * gap, y)
+            val players = listOf(at(0), at(1))
+            val drum = round.target(shared(round).first(), players)!!
+            for (p in players) {
+                val level = kotlin.math.abs(p.body.shoulders.x - drum.at.x) - drum.reach
+                assertTrue("gap $gap: $level", level <= 1.2f * size)
+            }
+            assertTrue("gap $gap y $y: $drum", drum.at.y + drum.reach <= 0.85f)
+        }
+    }
+
+    @Test
+    fun eitherHandHitsTheSharedDrum() {
+        for (level in Level.entries) {
+            val round = round(level, people = 2)
+            val note = shared(round).first()
+            val bare = List(2) { player(it, null, null) }
+            val at = round.target(note, bare)!!.at
+            val away = round.update(note.time - 0.05f, listOf(player(0, rest(0), rest(0)), player(1, rest(1), rest(1))))
+            assertTrue(away.none { it is BeatEvent.Hit && it.note.shared })
+            val events = round.update(note.time, listOf(player(0, at, rest(0)), player(1, rest(1), at)))
+            assertEquals(2, events.count { it is BeatEvent.Hit && it.note.shared })
+        }
+    }
+
+    @Test
+    fun whoIsAloneHitsTheSharedDrumBesideThem() {
+        val round = round(Level.KID, people = 2)
+        val note = shared(round).first { it.slot == 1 }
+        val at = BeatRound.place(player(1, null, null), note.spot)
+        val events = round.update(note.time, listOf(player(1, at, null)))
+        assertTrue(events.any { it is BeatEvent.Hit && it.note.shared })
     }
 
     @Test

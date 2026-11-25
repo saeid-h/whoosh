@@ -10,6 +10,7 @@ import com.whoosh.game.Player
 import com.whoosh.game.Side
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
+import com.whoosh.render.Painter
 import com.whoosh.ui.GameRound
 import com.whoosh.ui.Hud
 import com.whoosh.ui.Kit
@@ -42,7 +43,6 @@ internal class BeatScene(
 
     private val random = Random(seed + 1)
     private val hud = Hud(kit, BeatRound.STARS)
-    private val reach = Feel.of(level).reach
     private val lead = if (level == Level.KID) 1.9f else 1.3f
     private val pops = mutableListOf<Pop>()
     private val drops = mutableListOf<Drop>()
@@ -52,6 +52,7 @@ internal class BeatScene(
     private var songTime = part.from
     private var shown = 0f
     private var perfect = 0
+    private var met = Float.NaN
     private var silent = 0f
     private var heard = false
     private var paused = false
@@ -126,9 +127,9 @@ internal class BeatScene(
     private fun hit(event: BeatEvent.Hit, players: List<Player>) {
         val note = event.note
         val player = players.firstOrNull { it.slot == note.slot } ?: return
-        val at = BeatRound.place(player, note.spot)
-        val size = player.body.scale * reach
-        val tint = if (note.boom) Tokens.PAINT[5] else tintOf(note.side)
+        val (at, size) = round.target(note, players) ?: return
+        val tint = if (note.boom) Tokens.PAINT[5] else if (note.shared) playerTint(note.slot) else tintOf(note.side)
+        if (note.shared) meet(note, at, size)
         pops += Pop(at, size, tint, note.boom)
         kit.paint.splat(at, size * (if (note.boom) 2.6f else 1.7f), random.nextFloat() * 6f)
         repeat(if (note.boom) 14 else 8) {
@@ -138,6 +139,7 @@ internal class BeatScene(
         }
         when {
             note.boom -> kit.sounds.play(Sfx.BOOM)
+            note.shared -> kit.sounds.play(Sfx.THUD, 1f, if (note.slot == 0) 0.8f else 1f)
             note.spot == Spot.LEFT_HIGH || note.spot == Spot.RIGHT_HIGH -> kit.sounds.play(Sfx.CYMBAL, 0.7f)
             else -> kit.sounds.play(Sfx.DRUM, 0.9f, if (note.side == Side.LEFT) 0.9f else 1.15f)
         }
@@ -149,6 +151,18 @@ internal class BeatScene(
             kit.voice.praise(random.nextInt(100))
             shout(kit.words[random.nextInt(kit.words.size)], at, 0.15f)
         }
+    }
+
+    /** The second of two players to hit the shared drum sets it off. */
+    private fun meet(note: Note, at: Vec2, size: Float) {
+        if (met == note.time) {
+            kit.sounds.play(Sfx.BOOM)
+            kit.voice.say(Line.BOOM)
+            pops += Pop(at, size, Tokens.GOOD, true)
+            kit.paint.splat(at, size * 2.2f, random.nextFloat() * 6f)
+            shout(kit.words[1], at, 0.2f)
+        }
+        met = note.time
     }
 
     private fun shout(text: String, at: Vec2, size: Float) {
@@ -199,10 +213,10 @@ internal class BeatScene(
     private fun drawPad(note: Note, players: List<Player>) {
         val until = note.time - songTime
         if (until > lead) return
-        val player = players.firstOrNull { it.slot == note.slot } ?: return
-        val at = BeatRound.place(player, note.spot)
-        val radius = player.body.scale * reach * 0.62f
+        val (at, size) = round.target(note, players) ?: return
         val come = pop(lead - until, 0.2f)
+        if (note.shared && players.size == 2) return drawShared(note, players, at, size * 0.8f * come, until)
+        val radius = size * 0.62f
         val tint = tintOf(note.side)
         if (note.boom) kit.painter.burst(at, radius * 1.7f * come, Tokens.PAINT[5], 10, clock * 2f)
         drum(kit, at, radius * come, tint, note.side == Side.RIGHT)
@@ -212,6 +226,33 @@ internal class BeatScene(
             kit.painter.ring(at, ring, 0.011f, tint)
         }
     }
+
+    /** One half for each player; a half that has been hit is gone. */
+    private fun drawShared(note: Note, players: List<Player>, at: Vec2, radius: Float, until: Float) {
+        // Whoever came back late may stand on the other side.
+        val side = if (players.first { it.slot == note.slot }.body.shoulders.x < at.x) -1f else 1f
+        val p = kit.painter
+        val ring = radius * (1.05f + 0.8f * (until / lead).coerceAtLeast(0f))
+        half(p, at, ring + 0.010f, ring - 0.010f, side, Tokens.INK)
+        half(p, at, ring + 0.005f, ring - 0.005f, side, playerTint(note.slot))
+        half(p, at, radius * 1.05f, 0f, side, Tokens.INK)
+        half(p, at, radius * 0.97f, 0f, side, playerTint(note.slot))
+        half(p, at, radius * 0.66f, 0f, side, Tokens.PAPER)
+        half(p, at, radius * 0.30f, 0f, side, playerTint(note.slot))
+    }
+
+    private fun half(p: Painter, at: Vec2, outer: Float, inner: Float, side: Float, colour: Int) {
+        for (i in 0 until HALF) {
+            val (a, b) = listOf(i, i + 1).map {
+                val turn = PI.toFloat() * it / HALF
+                Vec2(sin(turn) * side, -cos(turn))
+            }
+            p.triangle(at + a * inner, at + a * outer, at + b * outer, colour)
+            p.triangle(at + a * inner, at + b * outer, at + b * inner, colour)
+        }
+    }
+
+    private fun playerTint(slot: Int) = if (slot == 0) Tokens.P1 else Tokens.P2
 
     /** Blot's helpers at the front, bouncing to the beat. */
     private fun drawCrowd() {
@@ -255,5 +296,6 @@ internal class BeatScene(
         const val STREAK = 6
         const val SILENT_S = 2f
         const val CROWD = 15
+        const val HALF = 24
     }
 }

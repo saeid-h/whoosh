@@ -7,6 +7,7 @@ import com.whoosh.game.Side
 import com.whoosh.game.Vec2
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 
 /** How exact a hit must be. Times in seconds, sizes in shoulder widths. */
 data class Feel(val window: Float, val reach: Float, val mustArrive: Boolean, val hearts: Int, val minStars: Int) {
@@ -29,6 +30,9 @@ sealed interface BeatEvent {
     data class Over(val stars: Int) : BeatEvent
 }
 
+/** Where a note is hit, and how near a hand must come. */
+data class Target(val at: Vec2, val reach: Float)
+
 /**
  * Judges hits. [update] is told the song time that the picture belongs to: when the player moved, less
  * the delay until they could hear and see the beat. No drawing, no sound.
@@ -37,6 +41,7 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
     private val feel = Feel.of(level)
     private val open = ArrayDeque(notes.sortedBy { it.time })
     private val inside = HashMap<Pair<Int, Side>, MutableMap<Spot, Float>>()
+    private val onDrum = HashMap<Pair<Int, Side>, Float>()
     private var missesInRow = 0
     private var hits = 0
 
@@ -52,7 +57,8 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
     fun update(time: Float, players: List<Player>): List<BeatEvent> {
         if (over) return emptyList()
         val events = mutableListOf<BeatEvent>()
-        for (player in players) for (hand in player.hands) follow(player, hand, time)
+        val drum = sharedDrum(players, feel.reach)
+        for (player in players) for (hand in player.hands) follow(player, hand, drum, time)
         val here = players.map { it.slot }.toSet()
         for (note in open.toList()) {
             if (note.time - time > feel.window) break
@@ -76,8 +82,15 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
         return events
     }
 
+    /** Null while the note's player is away. */
+    fun target(note: Note, players: List<Player>): Target? {
+        if (note.shared) sharedDrum(players, feel.reach)?.let { return it }
+        val player = players.firstOrNull { it.slot == note.slot } ?: return null
+        return Target(place(player, note.spot), feel.reach * player.body.scale)
+    }
+
     /** Remembers when each hand came onto each spot. */
-    private fun follow(player: Player, hand: Hand, time: Float) {
+    private fun follow(player: Player, hand: Hand, drum: Target?, time: Float) {
         val mine = inside.getOrPut(player.slot to hand.side) { HashMap() }
         for (spot in Spot.entries) {
             val at = place(player, spot)
@@ -85,15 +98,19 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
             if (apart(at, hand.from, hand.at) <= feel.reach * player.body.scale) mine.getOrPut(spot) { time }
             else mine.remove(spot)
         }
+        val key = player.slot to hand.side
+        if (drum != null && apart(drum.at, hand.from, hand.at) <= drum.reach) onDrum.getOrPut(key) { time }
+        else onDrum.remove(key)
     }
 
     private fun hit(note: Note, players: List<Player>, time: Float): Boolean {
         val player = players.firstOrNull { it.slot == note.slot } ?: return false
-        val hand = if (note.side == Side.LEFT) player.left else player.right
-        if (hand == null) return false
-        val since = inside[note.slot to note.side]?.get(note.spot) ?: return false
-        // Waiting on the pad counts from the beat on, so that it does not look like an early hit.
-        return if (since >= note.time - feel.window) true else !feel.mustArrive && time >= note.time
+        val since = if (note.shared && players.size == 2) player.hands.mapNotNull { onDrum[note.slot to it.side] }
+        else player.hands.filter { it.side == note.side }.mapNotNull { inside[note.slot to it.side]?.get(note.spot) }
+        // Waiting on the pad counts from the beat on, so that it does not look like an early hit. The shared
+        // drum can be so large that a hand comes from a pad within it.
+        val mayWait = !feel.mustArrive || note.shared
+        return since.any { it >= note.time - feel.window || (mayWait && time >= note.time) }
     }
 
     private fun miss(note: Note, events: MutableList<BeatEvent>) {
@@ -109,6 +126,24 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
     companion object {
         val STARS = listOf(0.35f, 0.60f, 0.85f)
         private const val MISSES_PER_HEART = 4
+
+        /** How far sideways a bent arm reaches, in shoulder widths from between the shoulders. */
+        private const val ARM = 1.2f
+
+        // Above the pause button, which the hands must not linger on, and below the score.
+        private const val LOWEST = 0.84f
+        private const val HIGHEST = 0.30f
+
+        /** The drum between two players, as large as it takes for both to reach it without a step. */
+        private fun sharedDrum(players: List<Player>, hitReach: Float): Target? {
+            if (players.size != 2) return null
+            val (a, b) = players.map { it.body.shoulders }
+            val middle = (a + b) * 0.5f
+            val reach = players.maxOf { p ->
+                max(0f, abs(p.body.shoulders.x - middle.x) - ARM * p.body.scale) + hitReach * p.body.scale
+            }
+            return Target(Vec2(middle.x, min(middle.y, LOWEST - reach).coerceAtLeast(HIGHEST)), reach)
+        }
 
         fun place(player: Player, spot: Spot): Vec2 = player.body.shoulders + spot.at * player.body.scale
 
