@@ -55,6 +55,12 @@ Meaning is never carried by colour alone.
 Nothing on the TV is smaller than 48 px at 1080p. Persian is laid out right to left; the mirrored
 picture and left/right hand colours do not change with language.
 
+## Heroes
+
+Lion, owl, robot and triceratops; names are placeholders. What a hero wears goes round the face, never over
+it. Parts face outwards and are tested for it: an inside-out part shows only its outline. The four must
+stay apart in silhouette: pointed mane, round ruff with tufts, square helmet with aerial, frill with horns.
+
 ## Hands and menus
 
 - Choose by holding a hand on a target; a ring fills for 1.2 s. Moving off cancels.

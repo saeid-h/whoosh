@@ -1,5 +1,6 @@
 package com.whoosh.play
 
+import com.whoosh.audio.Line
 import com.whoosh.audio.Mood
 import com.whoosh.audio.Sfx
 import com.whoosh.game.Level
@@ -23,6 +24,7 @@ class StepIn(private val plan: Plan) : Screen {
     private var framed = false
     private var age = 0f
     private var songReady = true
+    private var helped = 0f
 
     override val lively get() = true
 
@@ -31,6 +33,7 @@ class StepIn(private val plan: Plan) : Screen {
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         hand.setPeople(people)
+        hand.kit.voice.say(Line.STEP_IN)
         hand.music(if (plan.song != null) null else if (plan.level == Level.KID) Mood.KID else Mood.HERO)
         plan.song?.let(hand.kit.shelf::prepare)
     }
@@ -39,6 +42,11 @@ class StepIn(private val plan: Plan) : Screen {
         hand: Stagehand, dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long, tap: Vec2?,
     ) {
         age += dt
+        // Someone has been waiting without being seen: help them.
+        if (count == 0f && ready == 0f && age > helped + HELP_S) {
+            helped = age
+            hand.kit.voice.say(if (hand.dark()) Line.MORE_LIGHT else if (players.isEmpty()) Line.STEP_IN else Line.STEP_BACK)
+        }
         val all = players.size == people && players.all { it.hands.isNotEmpty() }
         val song = plan.song
         if (song != null && hand.kit.shelf.hopeless(song)) return hand.go(PickSong(plan))
@@ -54,9 +62,11 @@ class StepIn(private val plan: Plan) : Screen {
         if (count > 0f && left < ticked && left in 1..3) {
             ticked = left
             hand.kit.sounds.play(Sfx.TICK)
+            hand.kit.voice.say(listOf(Line.ONE, Line.TWO, Line.THREE)[left - 1], matters = true)
         }
         if (count >= COUNT_S) {
             hand.kit.sounds.play(Sfx.GO)
+            hand.kit.voice.say(Line.GO, matters = true)
             hand.go(Playing(plan))
         }
     }
@@ -71,7 +81,7 @@ class StepIn(private val plan: Plan) : Screen {
             painter.ring(at, 0.16f * grow, 0.045f, Tokens.INK)
             painter.ring(at, 0.16f * grow, 0.028f, tint)
         }
-        if (people == 2 && players.isEmpty()) drawTurnPhone(hand)
+        if (people == 2 && players.isEmpty()) drawTurnPhone(hand, age)
         // Finding the beats of a new song takes a few seconds.
         if (!songReady) PickSong.record(hand, Vec2(Stage.WIDTH / 2, 0.4f), 0.16f, Tokens.GOOD, age * 2)
         drawHands(painter, players)
@@ -84,20 +94,8 @@ class StepIn(private val plan: Plan) : Screen {
         }
     }
 
-    /** A phone turning round: the rear camera must face the players. */
-    private fun drawTurnPhone(hand: Stagehand) {
-        val painter = hand.kit.painter
-        val middle = Vec2(Stage.WIDTH / 2, 0.42f)
-        val face = kotlin.math.cos(age * 2f)
-        val half = 0.20f * kotlin.math.abs(face) + 0.02f
-        painter.rect(middle.x - half - 0.015f, middle.y - 0.125f, half * 2 + 0.03f, 0.25f, Tokens.INK)
-        painter.rect(middle.x - half, middle.y - 0.11f, half * 2, 0.22f, if (face > 0) Tokens.PAINT[4] else Tokens.QUIET)
-        if (face < -0.2f) painter.disc(middle + Vec2(half * 0.6f, -0.05f), 0.03f, Tokens.INK)
-        painter.ring(middle, 0.32f, 0.03f, Tokens.INK, 0.8f)
-        painter.ring(middle, 0.32f, 0.018f, Tokens.GOOD, 0.8f)
-    }
-
     private companion object {
+        const val HELP_S = 6f
         const val FRAME_S = 0.3f
         const val READY_S = 1.2f
         const val COUNT_S = 3f
@@ -141,6 +139,7 @@ class Playing(private val plan: Plan) : Screen {
         if (pause.update(dt, hands, CORNER, CORNER_SIZE) || hit(CORNER, CORNER_SIZE * 1.3f)) {
             hand.kit.sounds.play(Sfx.CHOOSE)
             paused = true
+            hand.kit.voice.say(Line.PAUSED)
             round?.pause()
             return
         }

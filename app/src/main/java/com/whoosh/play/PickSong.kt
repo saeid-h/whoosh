@@ -1,5 +1,6 @@
 package com.whoosh.play
 
+import com.whoosh.audio.Line
 import com.whoosh.game.Vec2
 import com.whoosh.ui.Tokens
 
@@ -7,6 +8,7 @@ import com.whoosh.ui.Tokens
 class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
     override fun enter(hand: Stagehand) {
         hand.music(null)
+        if (page == 0) hand.kit.voice.say(Line.PICK_SONG, matters = true)
         super.enter(hand)
         shown(hand).forEach(hand.kit.shelf::prepare)
     }

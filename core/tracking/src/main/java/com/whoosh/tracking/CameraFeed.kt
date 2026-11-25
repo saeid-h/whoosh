@@ -48,6 +48,8 @@ class CameraFeed(
 
     val fps: Int get() = minOf(light.fps, cap)
 
+    val dark: Boolean get() = light.fps < 60
+
     fun limit(wanted: Int) {
         val new = if (wanted > 30) 60 else 30
         if (new == cap) return

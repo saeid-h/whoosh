@@ -65,7 +65,10 @@ class ToonPass {
     private val turn = glGetUniformLocation(program, "uTurn")
     private val middle = glGetUniformLocation(program, "uMiddle")
     private val line = glGetUniformLocation(program, "uLine")
-    private val grey = glGetUniformLocation(program, "uGrey")
+    private val greyAt = glGetUniformLocation(program, "uGrey")
+
+    /** 1 draws in black and white. */
+    var grey = 0f
 
     fun begin() {
         glEnable(GL_DEPTH_TEST)
@@ -76,12 +79,12 @@ class ToonPass {
     }
 
     /** [radius] is the size of one mesh unit in stage units; [line] the outline's width. */
-    fun draw(solid: Solid, where: Vec2, radius: Float, how: Turn, line: Float = 0.006f, grey: Float = 0f) {
+    fun draw(solid: Solid, where: Vec2, radius: Float, how: Turn, line: Float = 0.006f) {
         glUniform3f(at, where.x, where.y, 0f)
         glUniform1f(size, radius)
         glUniformMatrix3fv(turn, 1, false, how.columns(), 0)
         glUniform3f(middle, solid.middle.x, solid.middle.y, solid.middle.z)
-        glUniform1f(this.grey, grey)
+        glUniform1f(greyAt, grey)
         glBindVertexArray(solid.array)
         // The outline is the solid blown up a little, seen from its inside.
         glCullFace(GL_FRONT)

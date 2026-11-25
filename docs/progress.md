@@ -3,6 +3,11 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-25: `feat/m3-beat` (milestone 3)
+
+- Beat tracker, beat game, seven songs, songs from the phone, delay kept per output.
+- Left open: the delay itself, the file picker on a real file, a play-test; no shared centre drum.
+
 ## 2026-11-25: `feat/m2-fruit` (milestone 2)
 
 - Fruit game, hand menus, sounds, approved music and Reng-e Shadi, lion gear, pacing against heat.

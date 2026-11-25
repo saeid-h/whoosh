@@ -45,6 +45,9 @@ class Session(
             pace()
         }
 
+    /** The camera has slowed down for lack of light. */
+    val dark: Boolean get() = (source as? CameraSource)?.dark == true
+
     val taping: Boolean get() = tape != null
 
     /** Readable over adb, in the app's own folder; never leaves the phone by itself. */

@@ -19,6 +19,9 @@ android {
 
   buildFeatures { compose = true }
 
+  // The family's recordings stay out of git; docs/voice-script.md says how to make them.
+  sourceSets.getByName("main").assets.srcDir(rootProject.file("local-assets/voice-pack"))
+
   androidResources { noCompress += listOf("task", "opus") }
 
   lint { checkDependencies = true }

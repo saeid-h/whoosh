@@ -4,6 +4,7 @@ import com.whoosh.audio.Song
 import com.whoosh.audio.SongDeck
 import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
+import com.whoosh.audio.Voice
 import com.whoosh.game.Level
 import com.whoosh.game.Player
 import com.whoosh.game.Vec2
@@ -19,6 +20,7 @@ class Kit(
     val toon: ToonPass,
     val paint: PaintMask,
     val sounds: Sounds,
+    val voice: Voice,
     val words: List<String>,
     val shelf: SongShelf,
     val deck: SongDeck,

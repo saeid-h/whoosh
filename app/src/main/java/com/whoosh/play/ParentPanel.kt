@@ -49,6 +49,7 @@ class PanelActions(
     val onHub: () -> Unit,
     val onMirror: () -> Unit,
     val onMusic: () -> Unit,
+    val onLanguage: () -> Unit,
     val onAddSong: () -> Unit,
     val onForgetSongs: () -> Unit,
     val onChoice: (Choice) -> Unit,
@@ -137,6 +138,7 @@ private fun Buttons(
             OutlinedButton(actions.onMusic) {
                 Text(stringResource(if (state.music) R.string.music_off else R.string.music_on))
             }
+            OutlinedButton(actions.onLanguage) { Text(stringResource(R.string.language)) }
             OutlinedButton(actions.onAddSong) { Text(stringResource(R.string.add_song)) }
             OutlinedButton(actions.onForgetSongs) { Text(stringResource(R.string.forget_songs)) }
             OutlinedButton(onCredits) { Text(stringResource(R.string.credits)) }
