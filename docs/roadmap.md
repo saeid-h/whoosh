@@ -9,7 +9,7 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 1 | See yourself | Camera, tracking for one and two players, comic camera look, TV output and lag test meet the targets below | merged; slash count, two people and the delay still need a play-test |
 | 2 | Fruit game | A child plays Kid alone and with a parent on the TV; 15 minutes without a crash | merged; needs a play-test |
 | 3 | Beat game | Beats land on time on the TV; a song from the phone works | merged; needs the delay measurement and a play-test |
-| 4 | Heroes, comic, voice | Four heroes, comic pages, recorded voice, English and Persian, credits; release 1.0.0 | merged; trails, calls, shared drum and cape in review; needs the recordings and a play-test before 1.0.0 |
+| 4 | Heroes, comic, voice | Four heroes, comic pages, recorded voice, English and Persian, credits; release 1.0.0 | merged; needs the recordings and a play-test before 1.0.0 |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |
 
 ## Milestone 1 targets

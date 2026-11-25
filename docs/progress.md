@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-25: `feat/hero-extras` (milestone 4)
+
+- Drum shared by two players, a trail and a call for each hero, a cape for a single player, own songs tested
+  as mp3 and m4a.
+- Left open: the cape around a real person and for two, how the calls sound, the file picker and an own song
+  in a round, a really hot phone and the TV, a play-test.
+
 ## 2026-11-25: `feat/m4-heroes` (milestone 4)
 
 - Four heroes, hero pick, comic book and result, the family's voice, Persian.
