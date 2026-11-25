@@ -1,10 +1,12 @@
 package com.whoosh.play
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.view.WindowManager
@@ -20,7 +22,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.whoosh.audio.Music
+import com.whoosh.audio.SongDeck
+import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
+import com.whoosh.beat.BeatGame
 import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
 import com.whoosh.game.Level
@@ -33,6 +38,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var mirror: MirrorScreen
     private lateinit var sounds: Sounds
     private lateinit var music: Music
+    private lateinit var shelf: SongShelf
+    private lateinit var deck: SongDeck
     private lateinit var stage: GlStage
     private lateinit var session: Session
     private lateinit var tv: TvOutput
@@ -44,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var allowed by mutableStateOf(false)
     private var lag by mutableStateOf<String?>(null)
     private var taping by mutableStateOf(false)
+    @Volatile private var delayMs = 0
     private var musicOn by mutableStateOf(true)
     private val settings by lazy { getSharedPreferences("whoosh", MODE_PRIVATE) }
 
@@ -60,6 +68,9 @@ class MainActivity : ComponentActivity() {
         if (it) restart()
     }
 
+    private val pickSong =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { addSong(it) }
+
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         // Players stand away from the phone and never touch it during a round.
@@ -68,9 +79,12 @@ class MainActivity : ComponentActivity() {
         val font = if (persian) com.whoosh.ui.R.font.lalezar else com.whoosh.ui.R.font.bangers
         sounds = Sounds(this)
         music = Music(this)
+        shelf = SongShelf(this)
+        deck = SongDeck(this)
         // Test builds can be run at night: `--ez quiet true`.
         val quiet = debuggable && intent.getBooleanExtra("quiet", false)
         sounds.muted = quiet
+        deck.muted = quiet
         musicOn = settings.getBoolean(MUSIC, true) && !quiet
         music.on = musicOn
         mirror = newMirror()
@@ -81,6 +95,9 @@ class MainActivity : ComponentActivity() {
             title = { getString(it) },
             words = resources.getStringArray(R.array.burst_words).toList(),
             sounds = sounds,
+            shelf = shelf,
+            deck = deck,
+            delayS = { delayMs / 1000f },
             stats = ::stats,
             onPeople = { people -> runOnUiThread { people(people) } },
             onFrame = { runOnUiThread { session.frameAgain() } },
@@ -89,7 +106,11 @@ class MainActivity : ComponentActivity() {
         )
         stage = GlStage(scene)
         session = Session(this, scene::offer) { runOnUiThread { problem = it } }
-        tv = TvOutput(this, stage) { tvName = it }
+        tv = TvOutput(this, stage) {
+            tvName = it
+            delayMs = storedDelay()
+        }
+        delayMs = storedDelay()
         choice = fromIntent()
         allowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         setContent {
@@ -101,6 +122,8 @@ class MainActivity : ComponentActivity() {
                     onHub = { scene.request(Hub()) },
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onMusic = ::toggleMusic,
+                    onAddSong = { pickSong.launch(arrayOf("audio/*")) },
+                    onForgetSongs = shelf::removeOwn,
                     onChoice = ::choose,
                     onColour = { mirror.toggleColour() },
                     onStats = { scene.showStats = !scene.showStats },
@@ -126,6 +149,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         music.show(false)
+        // A round cannot go on unseen.
+        deck.stop()
         session.stop()
         taping = false
         power.removeThermalStatusListener(heatListener)
@@ -137,6 +162,7 @@ class MainActivity : ComponentActivity() {
         stage.release()
         sounds.release()
         music.release()
+        deck.stop()
         tone?.release()
         super.onDestroy()
     }
@@ -163,14 +189,34 @@ class MainActivity : ComponentActivity() {
         settings.edit { putBoolean(MUSIC, musicOn) }
     }
 
-    private fun newMirror() = MirrorScreen(::beep) { runOnUiThread { lag = describe(it) } }
+    /** Measured per output. Until then a guess, which the beat game's wide Kid window forgives. */
+    private fun storedDelay(): Int =
+        settings.getInt(DELAY + (tvName ?: "phone"), if (tvName == null) GUESS_PHONE_MS else GUESS_TV_MS)
+
+    private fun keepDelay(result: LagMeter.Result?) {
+        lag = describe(result)
+        if (result == null) return
+        settings.edit { putInt(DELAY + (tvName ?: "phone"), result.delayMs) }
+        delayMs = result.delayMs
+    }
+
+    private fun addSong(uri: Uri?) {
+        if (uri == null) return
+        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        shelf.add(uri)
+    }
+
+    private fun newMirror() = MirrorScreen(::beep) { runOnUiThread { keepDelay(it) } }
 
     /** Test builds can jump to a round: `--es screen fruit --es level hero`. */
     private fun firstScreen(): Screen {
         val level = if (intent.getStringExtra("level") == "hero") Level.HERO else Level.KID
+        val people = intent.getIntExtra("people", 1).coerceIn(1, 2)
         return when (if (debuggable) intent.getStringExtra("screen") else null) {
             "mirror" -> mirror
-            "fruit" -> StepIn(GAMES.first(), intent.getIntExtra("people", 1).coerceIn(1, 2), level)
+            "fruit" -> StepIn(Plan(GAMES[0], people, level))
+            "beat" -> StepIn(Plan(GAMES[1], people, level, shelf.songs.first()))
+            "songs" -> PickSong(Plan(GAMES[1], people, level))
             else -> Hub()
         }
     }
@@ -219,6 +265,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /** The family. A new game is one module and one line here. */
-private val GAMES: List<Game> = listOf(FruitGame())
+private val GAMES: List<Game> = listOf(FruitGame(), BeatGame())
 
 private const val MUSIC = "music"
+private const val DELAY = "delay:"
+private const val GUESS_PHONE_MS = 120
+private const val GUESS_TV_MS = 300

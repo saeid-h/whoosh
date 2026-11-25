@@ -8,8 +8,8 @@ import kotlin.random.Random
 
 /** Where around the body a pad appears, in shoulder widths from between the shoulders. */
 enum class Spot(val at: Vec2) {
-    LEFT_HIGH(Vec2(-1.0f, -0.75f)), LEFT_MID(Vec2(-1.3f, 0.05f)), LEFT_LOW(Vec2(-1.0f, 0.8f)),
-    RIGHT_HIGH(Vec2(1.0f, -0.75f)), RIGHT_MID(Vec2(1.3f, 0.05f)), RIGHT_LOW(Vec2(1.0f, 0.8f));
+    LEFT_HIGH(Vec2(-1.2f, -0.75f)), LEFT_MID(Vec2(-1.3f, 0.05f)), LEFT_LOW(Vec2(-1.0f, 0.8f)),
+    RIGHT_HIGH(Vec2(1.2f, -0.75f)), RIGHT_MID(Vec2(1.3f, 0.05f)), RIGHT_LOW(Vec2(1.0f, 0.8f));
 
     val side: Side get() = if (ordinal < 3) Side.LEFT else Side.RIGHT
 }

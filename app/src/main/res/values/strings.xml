@@ -12,6 +12,8 @@
   </string-array>
   <string name="music_off">Game music off (keep Spotify)</string>
   <string name="music_on">Game music on</string>
+  <string name="add_song">Add my song</string>
+  <string name="forget_songs">Forget my songs</string>
   <string name="credits">Credits</string>
   <string name="close">Close</string>
   <string name="credits_text">Music by Kevin MacLeod (incompetech.com): %1$s. Licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/. Re-encoded at even loudness.\n\nFonts: Bangers and Lalezar, SIL Open Font License 1.1.\nBody tracking: MediaPipe by Google, Apache License 2.0.\n\nEverything else, including Reng-e Shadi, was made for Whoosh.</string>

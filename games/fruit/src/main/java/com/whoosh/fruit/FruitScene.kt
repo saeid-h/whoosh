@@ -12,13 +12,12 @@ import com.whoosh.render.Solid
 import com.whoosh.render.Turn
 import com.whoosh.render.Vec3
 import com.whoosh.ui.GameRound
+import com.whoosh.ui.Hud
 import com.whoosh.ui.Kit
 import com.whoosh.ui.Ribbon
 import com.whoosh.ui.Tokens
 import com.whoosh.ui.burst
-import com.whoosh.ui.heart
 import com.whoosh.ui.pop
-import com.whoosh.ui.star
 import java.util.concurrent.Callable
 import java.util.concurrent.Future
 import kotlin.math.PI
@@ -56,6 +55,7 @@ internal class FruitScene(
     private class Shout(val text: String, val at: Vec2, val size: Float, val colour: Int, var age: Float = 0f)
 
     private val random = Random(seed + 1)
+    private val hud = Hud(kit, Rules.STARS)
     private val spins = HashMap<Int, Spin>()
     private val pieces = mutableListOf<Piece>()
     private val cutting = mutableListOf<Cutting>()
@@ -75,7 +75,7 @@ internal class FruitScene(
     /** The finished picture is shown for a moment before the result. */
     override val stars: Int? get() = won.takeIf { clock - endedAt > END_S }
 
-    override fun update(dt: Float, players: List<Player>, fresh: Boolean) {
+    override fun update(dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long) {
         clock += dt
         slowFor -= dt
         val step = if (slowFor > 0f) dt * SLOW else dt
@@ -98,7 +98,7 @@ internal class FruitScene(
         drawDrops()
         drawHands(players)
         drawShouts()
-        drawHud()
+        hud.draw(round.score, round.colour, shownColour, round.timeLeft / WHOLE_S, round.hearts)
     }
 
     override fun release() = pieces.forEach { it.solid.release() }
@@ -336,35 +336,6 @@ internal class FruitScene(
         }
     }
 
-    private fun drawHud() {
-        val p = kit.painter
-        for (slot in 0 until people) {
-            val tint = if (slot == 0) Tokens.P1 else Tokens.P2
-            val x = if (slot == 0) 0.13f else Stage.WIDTH - 0.13f
-            p.disc(Vec2(x, 0.11f), 0.073f, Tokens.INK)
-            p.disc(Vec2(x, 0.11f), 0.064f, tint)
-            kit.say(round.score[slot].toString(), Vec2(x, 0.11f), 0.1f)
-        }
-        // Colour won so far, with a star at each step.
-        val left = Stage.WIDTH / 2 - BAR / 2
-        p.rect(left - 0.008f, 0.052f, BAR + 0.016f, 0.056f, Tokens.INK)
-        p.rect(left, 0.06f, BAR, 0.04f, Tokens.PAPER)
-        val filled = BAR * shownColour
-        Tokens.PAINT.forEachIndexed { i, colour ->
-            val from = BAR * i / Tokens.PAINT.size
-            val width = min(filled - from, BAR / Tokens.PAINT.size)
-            if (width > 0f) p.rect(left + from, 0.06f, width, 0.04f, colour)
-        }
-        for (step in Rules.STARS) {
-            p.star(Vec2(left + BAR * step, 0.08f), 0.03f, if (round.colour >= step) Tokens.GOOD else Tokens.QUIET)
-        }
-        val whole = Rules.WAVES_S + Rules.FINALE_S
-        val clockAt = Vec2(left - 0.075f, 0.08f)
-        p.disc(clockAt, 0.045f, Tokens.INK)
-        p.ring(clockAt, 0.03f, 0.018f, Tokens.PAPER, round.timeLeft / whole)
-        repeat(round.hearts) { p.heart(Vec2(left + BAR + 0.06f + it * 0.065f, 0.08f), 0.022f, Tokens.P1) }
-    }
-
     private companion object {
         const val SLOW = 0.35f
         const val SLOW_S = 0.25f
@@ -373,6 +344,6 @@ internal class FruitScene(
         const val OPEN_ANGLE = 1.15f
         const val SHOUT_S = 0.9f
         const val FADE_S = 0.25f
-        const val BAR = 0.66f
+        const val WHOLE_S = Rules.WAVES_S + Rules.FINALE_S
     }
 }

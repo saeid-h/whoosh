@@ -1,0 +1,52 @@
+package com.whoosh.play
+
+import com.whoosh.game.Vec2
+import com.whoosh.ui.Tokens
+
+/** Four records at a time, beside the player, the family's own songs first. */
+class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
+    override fun enter(hand: Stagehand) {
+        hand.music(null)
+        super.enter(hand)
+        shown(hand).forEach(hand.kit.shelf::prepare)
+    }
+
+    private fun shown(hand: Stagehand) = hand.kit.shelf.songs.drop(page * PER_PAGE).take(PER_PAGE)
+
+    override fun items(hand: Stagehand): List<Item> {
+        val songs = shown(hand)
+        val records = songs.mapIndexed { i, song ->
+            val tint = Tokens.PAINT[(page * PER_PAGE + i) % Tokens.PAINT.size]
+            Item(Vec2(if (i % 2 == 0) -0.36f else 0.36f, if (i < 2) -0.13f else 0.23f), RADIUS, { h, at ->
+                val gone = h.kit.shelf.hopeless(song)
+                record(h, at, RADIUS, if (gone) Tokens.QUIET else tint, if (gone) 0f else h.now)
+                val title = if (song.title.length > MAX) song.title.take(MAX - 1) + "…" else song.title
+                h.kit.say(title, at + Vec2(0f, RADIUS + 0.05f), 0.06f)
+            }) { if (!it.kit.shelf.hopeless(song)) it.go(StepIn(plan.copy(song = song))) else it.go(PickSong(plan, page)) }
+        }
+        val pages = (hand.kit.shelf.songs.size + PER_PAGE - 1) / PER_PAGE
+        if (pages < 2) return records
+        val arrow = Item(Vec2(0f, 0.28f), 0.085f, { h, at ->
+            disc(h, at, 0.085f, Tokens.PAINT[3])
+            h.kit.painter.triangle(at + Vec2(-0.03f, -0.045f), at + Vec2(0.05f, 0f), at + Vec2(-0.03f, 0.045f), Tokens.PAPER)
+        }) { it.go(PickSong(plan, (page + 1) % pages)) }
+        return records + arrow
+    }
+
+    companion object {
+        private const val PER_PAGE = 4
+        private const val RADIUS = 0.125f
+        private const val MAX = 16
+
+        fun record(hand: Stagehand, at: Vec2, radius: Float, tint: Int, time: Float) {
+            val p = hand.kit.painter
+            p.disc(at, radius + 0.012f, Tokens.PAPER)
+            p.disc(at, radius, Tokens.INK)
+            for (r in listOf(0.82f, 0.66f)) p.ring(at, radius * r, 0.003f, Tokens.QUIET)
+            p.disc(at, radius * 0.44f, tint)
+            val spin = Vec2(kotlin.math.cos(time * 3f), kotlin.math.sin(time * 3f))
+            p.disc(at + spin * (radius * 0.26f), radius * 0.07f, Tokens.PAPER)
+            p.disc(at, radius * 0.07f, Tokens.INK)
+        }
+    }
+}

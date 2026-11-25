@@ -2,6 +2,7 @@ package com.whoosh.play
 
 import com.whoosh.audio.Mood
 import com.whoosh.audio.Sfx
+import com.whoosh.audio.Song
 import com.whoosh.game.Level
 import com.whoosh.game.Player
 import com.whoosh.game.Side
@@ -90,9 +91,10 @@ abstract class Menu : Screen {
         val body = players.firstOrNull()?.body ?: return
         placed = true
         val wide = items.maxOf { kotlin.math.abs(it.offset.x) + it.radius } + 0.05f
+        val low = items.maxOf { it.offset.y + it.radius } + 0.1f
         middle = Vec2(
             body.shoulders.x.coerceIn(wide.coerceAtMost(Stage.WIDTH / 2), (Stage.WIDTH - wide).coerceAtLeast(Stage.WIDTH / 2)),
-            (body.shoulders.y - 0.08f).coerceIn(0.36f, 0.62f),
+            (body.shoulders.y - 0.08f).coerceIn(0.36f, (1f - low).coerceAtLeast(0.36f)),
         )
     }
 
@@ -112,6 +114,9 @@ abstract class Menu : Screen {
     }
 }
 
+/** What will be played. */
+data class Plan(val game: Game, val people: Int = 1, val level: Level = Level.KID, val song: Song? = null)
+
 /** The family of games. */
 class Hub : Menu() {
     override fun enter(hand: Stagehand) {
@@ -128,45 +133,43 @@ class Hub : Menu() {
             Item(Vec2(x, 0f), 0.19f, { h, at ->
                 game.drawCard(h.kit, at, 0.19f, h.now)
                 h.kit.say(h.title(game.title), at + Vec2(0f, 0.25f), 0.11f)
-            }) { it.go(HowMany(game)) }
+            }) { it.go(HowMany(Plan(game))) }
         }
     }
 }
 
-class HowMany(private val game: Game) : Menu() {
+class HowMany(private val plan: Plan) : Menu() {
     override fun items(hand: Stagehand) = listOf(
         Item(Vec2(-0.30f, 0f), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             person(h, at, 0.13f, Tokens.P1)
-        }) { it.go(Difficulty(game, 1)) },
+        }) { it.go(Difficulty(plan.copy(people = 1))) },
         Item(Vec2(0.30f, 0f), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
             person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
-        }) { it.go(Difficulty(game, 2)) },
+        }) { it.go(Difficulty(plan.copy(people = 2))) },
     )
 }
 
-class Difficulty(private val game: Game, private val people: Int) : Menu() {
+class Difficulty(private val plan: Plan) : Menu() {
+    private fun next(level: Level): Screen =
+        plan.copy(level = level).let { if (it.game.needsSong) PickSong(it) else StepIn(it) }
+
     override fun items(hand: Stagehand) = listOf(
         Item(Vec2(-0.30f, 0f), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[2])
             h.kit.painter.star(at, 0.075f, Tokens.PAPER)
-        }) { it.go(StepIn(game, people, Level.KID)) },
+        }) { it.go(next(Level.KID)) },
         Item(Vec2(0.30f, 0f), Tokens.TARGET, { h, at ->
             h.kit.painter.burst(at, Tokens.TARGET * 1.15f, Tokens.P1)
             repeat(3) { i -> h.kit.painter.heart(at + Vec2((i - 1) * 0.07f, 0f), 0.024f, Tokens.PAPER) }
-        }) { it.go(StepIn(game, people, Level.HERO)) },
+        }) { it.go(next(Level.HERO)) },
     )
 }
 
 /** After a round: stars, then again or home. */
-class Result(
-    private val game: Game,
-    private val people: Int,
-    private val level: Level,
-    private val stars: Int,
-) : Menu() {
+class Result(private val plan: Plan, private val stars: Int) : Menu() {
     private var age = 0f
     private var told = 0
 
@@ -180,7 +183,7 @@ class Result(
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             h.kit.painter.ring(at, 0.06f, 0.026f, Tokens.PAPER, 0.8f)
             h.kit.painter.triangle(at + Vec2(-0.095f, -0.03f), at + Vec2(-0.02f, -0.03f), at + Vec2(-0.06f, -0.085f), Tokens.PAPER)
-        }) { it.go(StepIn(game, people, level)) },
+        }) { it.go(if (plan.game.needsSong) PickSong(plan) else StepIn(plan)) },
         Item(Vec2(0.30f, 0.12f), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             h.kit.painter.triangle(at + Vec2(-0.085f, -0.005f), at + Vec2(0.085f, -0.005f), at + Vec2(0f, -0.085f), Tokens.PAPER)

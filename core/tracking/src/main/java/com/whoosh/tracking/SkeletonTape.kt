@@ -2,6 +2,7 @@ package com.whoosh.tracking
 
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import com.whoosh.game.Body
 import com.whoosh.game.Joint
 import com.whoosh.game.Point
@@ -64,7 +65,7 @@ class ReplaySource(private val tape: List<SkeletonTape.Entry>, people: Int) : Tr
                 val next = tape[(i + 1) % tape.size]
                 val gap = (next.timeNs - entry.timeNs).coerceIn(1_000_000L, 250_000_000L)
                 val players = lock.update(entry.bodies, gap / 1e9f)
-                onSeen(Seen(null, framing, Tracked(System.nanoTime(), players)))
+                onSeen(Seen(null, framing, Tracked(SystemClock.elapsedRealtimeNanos(), players)))
                 i = (i + 1) % tape.size
                 handler.postDelayed(this, gap / 1_000_000)
             }
