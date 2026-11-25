@@ -80,7 +80,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         if (over) return emptyList()
         val wasFinale = finale
         time += dt
-        if (finale && !wasFinale) startFinale()
+        if (finale && !wasFinale) startFinale(players)
         if (!finale) launch(dt, players)
         move(dt)
         if (fresh) swings(players)
@@ -225,10 +225,24 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         events += Happening.GiantHit(hand.at, way, slot, giantLeft)
     }
 
-    private fun startFinale() {
+    /** Beside a single player, between two: never in front of a face. */
+    private fun giantPlace(players: List<Player>): Vec2 {
+        if (players.isEmpty()) return Vec2(Stage.WIDTH / 2, 0.45f)
+        val xs = players.map { it.body.shoulders.x }
+        val y = players.map { it.body.shoulders.y - it.body.scale * 0.3f }.average().toFloat()
+        val x = if (people > 1) xs.average().toFloat() else {
+            val right = xs[0] < Stage.WIDTH / 2
+            xs[0] + players[0].body.scale * 1.6f * (if (right) 1 else -1)
+        }
+        return Vec2(
+            x.coerceIn(GIANT_RADIUS, Stage.WIDTH - GIANT_RADIUS), y.coerceIn(GIANT_RADIUS + 0.12f, 0.7f),
+        )
+    }
+
+    private fun startFinale(players: List<Player>) {
         flying.clear()
         gravities.clear()
-        flying += Flying(ids++, Kind.GIANT, 0, Vec2(Stage.WIDTH / 2, 0.45f), Vec2(0f, 0f), GIANT_RADIUS)
+        flying += Flying(ids++, Kind.GIANT, 0, giantPlace(players), Vec2(0f, 0f), GIANT_RADIUS)
         events += Happening.Finale
     }
 
@@ -258,7 +272,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         const val FIRST_S = 1f
         const val RECENT = 12
         const val EDGE = 0.04f
-        const val GIANT_RADIUS = 0.27f
+        const val GIANT_RADIUS = 0.2f
         val FRUIT = listOf(Kind.APPLE, Kind.ORANGE, Kind.LEMON, Kind.KIWI, Kind.WATERMELON)
 
         /** How far [p] is from the line a to b: a fast hand crosses a fruit between two pictures. */

@@ -178,4 +178,20 @@ class FruitRoundTest {
         assertEquals(0, all.filterIsInstance<Happening.GiantHit>().last().left)
         assertTrue(round.score.all { it > 0 })
     }
+
+    @Test
+    fun theGiantIsWithinReachAndNotInFrontOfAFace() {
+        for (people in 1..2) {
+            val round = FruitRound(Level.KID, people, Random(1))
+            val players = List(people) { player(it, people) }
+            while (!round.finale) round.update(dt, players, false)
+            val giant = round.flying.single()
+            for (p in players) {
+                val face = p.body.shoulders - Vec2(0f, p.body.scale * 0.8f)
+                assertTrue("face", (giant.at - face).length > giant.radius + p.body.scale * 0.3f)
+                val near = (giant.at - p.body.shoulders).length - giant.radius * 1.35f
+                assertTrue("reach $near", near < p.body.scale * 1.6f)
+            }
+        }
+    }
 }
