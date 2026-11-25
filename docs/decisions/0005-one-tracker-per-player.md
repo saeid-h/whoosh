@@ -17,7 +17,7 @@ Measured on the S25 Ultra (GPU, camera at 60 fps), milliseconds as median / 95 %
 | One-person mode, Lite | | 15 / 19 | |
 | Two-person mode, Full | 17 / 32 | **37 / 50** | not measured |
 | Two-person mode, Lite | | **32 / 45** | 62 (one sample) |
-| One tracker per side, Full | 17 / 22 | 15 / 26 live | **16 / 16** from a photo, 15 / 28 live |
+| One tracker per side, Full | 17 / 22 | 15 / 26 to 24 / 30 live | **16 / 16** from a photo, 15 / 28 live |
 
 The "two found" photo benchmark is `PoseCostTest`; it found 600 of 600. It leaves out the copy from
 the camera, which the live numbers include. Live "two found" was one person seen by both sides.

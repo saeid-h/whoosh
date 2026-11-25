@@ -5,8 +5,8 @@ change; the history of what landed is in [`progress.md`](progress.md).
 
 | # | Milestone | Done when | Status |
 | --- | --- | --- | --- |
-| 0 | Clean slate | Rules, docs and modules exist; a title screen launches; the app asks for the camera only | in review |
-| 1 | See yourself | Camera, tracking for one and two players, comic camera look, TV output and lag test meet the targets below | planned |
+| 0 | Clean slate | Rules, docs and modules exist; a title screen launches; the app asks for the camera only | done |
+| 1 | See yourself | Camera, tracking for one and two players, comic camera look, TV output and lag test meet the targets below | in review |
 | 2 | Fruit game | A child plays Kid alone and with a parent on the TV; 15 minutes without a crash | planned |
 | 3 | Beat game | Beats land on time on the TV; a song from the phone works | planned |
 | 4 | Heroes, comic, voice | Four heroes, comic pages, recorded voice, English and Persian, credits; release 1.0.0 | planned |
@@ -16,17 +16,16 @@ change; the history of what landed is in [`progress.md`](progress.md).
 
 Work stops and the owner is told if one of these cannot be met.
 
-| What | Target |
-| --- | --- |
-| Skeletons per second | at least 30 for one player, 25 for two |
-| Tracking time | 95 % within 33 ms |
-| Drawing | 60 fps, under 1 % of frames over 20 ms |
-| Heat | no drop below these in a 15-minute run |
-| Slashes | at least 19 of 20 deliberate slashes detected per hand |
-| Delay | measured and reported for phone, HDMI and Smart View |
+| What | Target | Measured on the S25 Ultra, 2026-11-25 |
+| --- | --- | --- |
+| Skeletons per second | at least 30 for one player, 25 for two | one: 59 to 60. Two: 40 to 54 with one person seen by both trackers; two people not yet |
+| Tracking time | 95 % within 33 ms | one: 18 ms. Two: 26 to 30 ms live with one person; 16 ms with a photo per side |
+| Drawing | 60 fps, under 1 % of frames over 20 ms | 60 fps, 0 to 0.9 % |
+| Heat | no drop below these in a 15-minute run | none: 59 to 60 a second throughout, no thermal warning, battery 37 C, on USB power |
+| Slashes | at least 19 of 20 deliberate slashes detected per hand | not yet: needs a person |
+| Delay | measured and reported for phone, HDMI and Smart View | not yet: needs the TV |
 
 ## Undecided
 
-- Tracking model for two players: decided by the milestone 1 benchmark.
 - Default TV connection: decided after the living-room measurement.
 - Hero names, game titles and story details: placeholders until the owner and his son pick.
