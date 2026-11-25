@@ -15,15 +15,19 @@ class HeroFigure(private val gear: HeroGear) {
 
     private val skins = HashMap<Hero, Skin>()
 
-    /** [height] is from the hips to the top of the head, roughly. */
-    fun draw(kit: Kit, hero: Hero, body: Body, at: Vec2, height: Float) {
+    /**
+     * [height] is from the hips to the top of the head, roughly. [sway] moves the upper body over feet that
+     * stay, in shoulder widths.
+     */
+    fun draw(kit: Kit, hero: Hero, body: Body, at: Vec2, height: Float, sway: Vec2 = Vec2(0f, 0f)) {
         val skin = skins.getOrPut(hero) {
             fun ball(colour: Int) = Solid(Packed(Solids.ball(12, 18) { colour }))
             Skin(ball(hero.skin), ball(hero.suit))
         }
         val size = height / 2.6f
         val centre = body.shoulders
-        fun place(joint: Int) = at + (body[joint].at - centre) * (size / body.scale)
+        val neck = at + sway * size
+        fun place(joint: Int) = neck + (body[joint].at - centre) * (size / body.scale)
         kit.painter.flush()
         kit.toon.begin()
         fun limb(a: Vec2, b: Vec2, thick: Float, solid: Solid) {
@@ -32,17 +36,11 @@ class HeroFigure(private val gear: HeroGear) {
                 kit.toon.draw(solid, a + (b - a) * (i / steps.toFloat()), thick, Turn.NONE, line = size * 0.035f)
             }
         }
-        val neck = at
-        val hips = at + Vec2(0f, size * 1.35f)
+        val hips = at + sway * (size * 0.6f) + Vec2(0f, size * 1.35f)
         limb(neck + Vec2(0f, size * 0.25f), hips, size * 0.44f, skin.suit)
-        for ((s, e, w) in ARMS) {
-            limb(place(s), place(e), size * 0.15f, skin.suit)
-            limb(place(e), place(w), size * 0.13f, skin.head)
-            kit.toon.draw(skin.head, place(w), size * 0.21f, Turn.NONE, line = size * 0.035f)
-        }
         // Legs are often out of the picture, so a toy's short ones always stand.
         for (x in listOf(-0.24f, 0.24f)) {
-            limb(hips + Vec2(size * x, 0f), hips + Vec2(size * x * 1.3f, size * 0.55f), size * 0.18f, skin.suit)
+            limb(hips + Vec2(size * x, 0f), at + Vec2(size * x * 1.3f, size * 1.9f), size * 0.18f, skin.suit)
         }
         val real = HeadPose.of(body)
         val head = HeadPose(
@@ -53,6 +51,15 @@ class HeroFigure(private val gear: HeroGear) {
         kit.toon.end()
         gear.drawBand(kit, head, hero.band)
         face(kit, head)
+        // Last and in front: a hand hidden behind the body cannot be copied.
+        kit.painter.flush()
+        kit.toon.begin()
+        for ((s, e, w) in ARMS) {
+            limb(place(s), place(e), size * 0.15f, skin.suit)
+            limb(place(e), place(w), size * 0.13f, skin.head)
+            kit.toon.draw(skin.head, place(w), size * 0.21f, Turn.NONE, line = size * 0.035f)
+        }
+        kit.toon.end()
     }
 
     private fun face(kit: Kit, head: HeadPose) {
