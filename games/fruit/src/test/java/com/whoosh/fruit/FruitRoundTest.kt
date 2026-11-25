@@ -46,9 +46,10 @@ class FruitRoundTest {
         skill: Float = 1f,
         hitInk: Boolean = false,
         seed: Int = 1,
+        delayS: Float = 0f,
     ): Pair<FruitRound, List<Happening>> {
         val random = Random(seed)
-        val round = FruitRound(level, people, Random(seed))
+        val round = FruitRound(level, people, Random(seed), delayS)
         val all = mutableListOf<Happening>()
         val doomed = HashMap<Int, Boolean>()
         var tick = 0
@@ -192,6 +193,59 @@ class FruitRoundTest {
                 val near = (giant.at - p.body.shoulders).length - giant.radius * 1.35f
                 assertTrue("reach $near", near < p.body.scale * 1.6f)
             }
+        }
+    }
+
+    /** Whether one swing that passes a fruit [off] shoulder widths away from its middle cuts it. */
+    private fun cutsFrom(off: Float, kind: Kind, delayS: Float): Boolean {
+        val seed = (1..500).first { s ->
+            val probe = FruitRound(Level.HERO, 1, Random(s), delayS)
+            while (probe.flying.isEmpty()) probe.update(dt, listOf(player(0, 1)), false)
+            probe.flying.first().kind == kind
+        }
+        val round = FruitRound(Level.HERO, 1, Random(seed), delayS)
+        while (round.flying.isEmpty()) round.update(dt, listOf(player(0, 1)), false)
+        while (round.flying.first().velocity.y < -0.05f) round.update(dt, listOf(player(0, 1)), false)
+        val aim = round.flying.first().at + Vec2(0f, off * size)
+        return round.update(dt, listOf(player(0, 1, across(aim))), true)
+            .any { it is Happening.Cut || it is Happening.InkHit }
+    }
+
+    @Test
+    fun aLateTvMakesFruitEasierToHitButNotInk() {
+        // Hero reach: 0.36 x 1.1 + 0.28 = 0.68 shoulder widths.
+        assertTrue(cutsFrom(0.5f, Kind.APPLE, delayS = 0f))
+        assertFalse(cutsFrom(0.73f, Kind.APPLE, delayS = 0f))
+        assertTrue(cutsFrom(0.73f, Kind.APPLE, delayS = 0.42f))
+        assertTrue(cutsFrom(0.5f, Kind.INK, delayS = 0.42f))
+        assertFalse(cutsFrom(0.73f, Kind.INK, delayS = 0.42f))
+    }
+
+    @Test
+    fun aLateTvMakesFruitFlySlower() {
+        fun flightTime(delayS: Float): Float {
+            val round = FruitRound(Level.KID, 1, Random(1), delayS)
+            while (true) {
+                val down = round.update(dt, listOf(player(0, 1)), false).filterIsInstance<Happening.Missed>()
+                if (down.isNotEmpty()) return down.first().what.age
+            }
+        }
+        assertEquals("the phone itself changes nothing", flightTime(0f), flightTime(0.12f), 0.001f)
+        assertTrue(flightTime(0.3f) > flightTime(0.12f) + 0.3f)
+        assertEquals("a broken measurement has a limit", flightTime(0.42f), flightTime(3f), 0.001f)
+    }
+
+    private fun heroTime(delayS: Float) =
+        (1..40).map { play(Level.HERO, skill = 0.66f, seed = it, delayS = delayS).first.time }.average()
+
+    @Test
+    fun aLateTvDoesNotChangeTheStarsForTheSameSkill() {
+        for (delayS in listOf(0.3f, 0.42f)) {
+            assertEquals(3, stars(play(Level.KID, delayS = delayS).second))
+            val few = (1..5).map { stars(play(Level.KID, skill = 0.66f, seed = it, delayS = delayS).second) }
+            assertTrue("$delayS: $few", few.all { it >= 2 })
+            val played = heroTime(delayS) / heroTime(0f)
+            assertTrue("hero rounds last as long: $played", played > 0.85)
         }
     }
 }

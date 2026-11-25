@@ -42,7 +42,7 @@ class FruitGame : Game {
     }
 
     override fun start(kit: Kit, level: Level, people: Int, seed: Int, song: Song?): GameRound =
-        FruitScene(this, kit, FruitRound(level, people, Random(seed)), people, seed)
+        FruitScene(this, kit, FruitRound(level, people, Random(seed), kit.delayS()), people, seed)
 
     override fun release() {
         cutter.shutdown()

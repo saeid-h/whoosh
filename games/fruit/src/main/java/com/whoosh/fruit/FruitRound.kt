@@ -35,8 +35,8 @@ sealed interface Happening {
 }
 
 /** One round: what flies, what is cut, and how much colour has come back. No drawing, no sound. */
-class FruitRound(level: Level, private val people: Int, private val random: Random) {
-    private val rules = Rules.of(level)
+class FruitRound(level: Level, private val people: Int, private val random: Random, delayS: Float = 0f) {
+    private val rules = Rules.of(level).forDelay(delayS)
 
     /** What steady play without misses launches; the colour of one fruit follows from it. */
     private val quota = people * Rules.WAVES_S / ((rules.everySlow + rules.everyFast) / 2)
@@ -133,9 +133,10 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
             .coerceIn(left + radius, right - radius)
         val top = (middle.y + size * (0.2f - random.nextFloat() * 1.3f)).coerceIn(radius, 0.8f)
         val start = 1f + radius
-        val up = rules.flight / 2
+        val flight = if (kind == Kind.INK) rules.flight else rules.fruitFlight
+        val up = flight / 2
         val gravity = 2 * (start - top) / (up * up)
-        val drift = (middle.x - x) * 0.25f * random.nextFloat() / rules.flight
+        val drift = (middle.x - x) * 0.25f * random.nextFloat() / flight
         return Flying(ids++, kind, player.slot, Vec2(x, start), Vec2(drift, -gravity * up), radius)
             .also { gravities[it.id] = gravity }
     }
@@ -179,7 +180,8 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         val reach = scale * Rules.HAND * (if (superHands(player.slot)) Rules.SUPER_REACH else 1f)
         val way = hand.velocity * (1f / hand.velocity.length)
         for (thing in flying.toList()) {
-            if (apart(thing.at, hand.from, hand.at) > thing.radius * rules.hitSize + reach) continue
+            val hitSize = if (thing.kind == Kind.INK) rules.hitSize else rules.fruitHit
+            if (apart(thing.at, hand.from, hand.at) > thing.radius * hitSize + reach) continue
             if (thing.kind == Kind.GIANT) hitGiant(thing, hand, way, player.slot, key) else cut(thing, way, player.slot)
         }
         inSwing += key
