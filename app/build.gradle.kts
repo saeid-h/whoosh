@@ -19,7 +19,7 @@ android {
 
   buildFeatures { compose = true }
 
-  androidResources { noCompress += listOf("task", "tflite") }
+  androidResources { noCompress += listOf("task", "opus") }
 
   lint { checkDependencies = true }
 }

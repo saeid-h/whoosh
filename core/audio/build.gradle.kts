@@ -5,3 +5,7 @@ plugins {
 android {
   namespace = "com.whoosh.audio"
 }
+
+dependencies {
+  testImplementation(libs.junit)
+}
