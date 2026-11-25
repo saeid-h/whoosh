@@ -20,8 +20,9 @@ At 1.5 m the feet are often out of the picture, a five-year-old copies late, and
 
 ## Consequences
 
-- Simulated: a Kid dancer at 60 % size, wobbling, up to half a beat late fills 94 to 100 %. Wild swinging
-  fills 68 % in Kid, two stars, and 14 % in Hero. Nobody real has danced it yet.
+- Simulated at 115 bpm, at 60 % size and wobbling: in Kid up to 0.5 s late fills 95 to 100 %, 0.6 s 92 %; in
+  Hero 0.2 s fills 91 %, 0.3 s 66 %, 0.4 s 10 %. So Hero needs the delay test on a TV. Wild swinging fills
+  66 % in Kid, two stars, and 14 % in Hero. Nobody real has danced it yet.
 - A beat is known to be good only after its lateness has passed. The splash for it therefore comes up to a
   beat later; only the hand's trail answers at once.
 - Moves that differ only in how wide the arms are count as the same.
