@@ -61,6 +61,17 @@ Lion, owl, robot and triceratops; names are placeholders. What a hero wears goes
 it. Parts face outwards and are tested for it: an inside-out part shows only its outline. The four must
 stay apart in silhouette: pointed mane, round ruff with tufts, square helmet with aerial, frill with horns.
 
+| Hero | Off a moving hand | Call |
+| --- | --- | --- |
+| Lion | tufts of mane | growl |
+| Owl | sinking feathers | hoot |
+| Robot | square pixels | beeps |
+| Triceratops | footprints | low horn |
+
+The ribbon and the mark on a hand say left or right and are the same for every hero. A call is quiet and
+short; in the beat game it comes only with a boom. One player also wears a cape in the hero's suit colour,
+always behind them; it comes off when the phone is hot.
+
 ## Hands and menus
 
 - Choose by holding a hand on a target; a ring fills for 1.2 s. Moving off cancels.

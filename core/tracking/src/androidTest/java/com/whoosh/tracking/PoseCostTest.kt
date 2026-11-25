@@ -48,11 +48,16 @@ class PoseCostTest {
     }
 
     @Test
-    fun onePersonPerSide() {
+    fun onePersonPerSide() = cost(cutOut = false)
+
+    @Test
+    fun onePersonPerSideWithCutOuts() = cost(cutOut = true)
+
+    private fun cost(cutOut: Boolean) {
         val photo = photo()
         val frames = List(12) { side(photo, if (it < 6) it * 2 else (11 - it) * 2) }
         val helper = Executors.newSingleThreadExecutor()
-        val engines = List(2) { PoseEngine(context) }
+        val engines = List(2) { PoseEngine(context, cutOut) }
         val costs = mutableListOf<Float>()
         var found = 0
         var body: Body? = null
@@ -68,16 +73,27 @@ class PoseCostTest {
             // Pictures come 60 times a second, and the pause lets clocks behave as in a game.
             Thread.sleep((16 - costs.last().toLong()).coerceAtLeast(0))
         }
+        if (cutOut) fits(checkNotNull(engines[0].mask), checkNotNull(body))
         engines.forEach { it.close() }
         val sorted = costs.drop(WARM_UP).sorted()
         val p50 = sorted[sorted.size / 2]
         val p95 = sorted[(sorted.size * 0.95).toInt()]
-        Log.i("Whoosh.Cost", "two people p50 $p50 p95 $p95 ms, found $found of ${ROUNDS * 2}")
+        Log.i("Whoosh.Cost", "cut out $cutOut, two people p50 $p50 p95 $p95 ms, found $found of ${ROUNDS * 2}")
         assertTrue("found only $found", found > ROUNDS * 2 * 0.95)
         assertTrue("p95 $p95 ms", p95 <= 33f)
         val nose = checkNotNull(body)[Joint.NOSE].at
         assertTrue("head above hips", nose.y < body.hips.y)
         helper.shutdown()
+    }
+
+    /** The mask is the right way up: it covers the body's points and not the picture's corners. */
+    private fun fits(mask: ByteBuffer, body: Body) {
+        fun at(x: Float, y: Float) = mask.get(((y * (HEIGHT - 1)).toInt() * WIDTH + (x * (WIDTH - 1)).toInt()) * 4).toInt() and 255
+        for (joint in listOf(Joint.NOSE, Joint.LEFT_SHOULDER, Joint.RIGHT_SHOULDER, Joint.LEFT_HIP, Joint.LEFT_WRIST)) {
+            val point = body[joint].at
+            assertTrue("joint $joint ${at(point.x, point.y)}", at(point.x, point.y) > 128)
+        }
+        for (x in listOf(0.02f, 0.98f)) for (y in listOf(0.02f, 0.5f)) assertTrue("$x $y", at(x, y) < 64)
     }
 
     private fun find(engine: PoseEngine, frame: ByteBuffer, timeNs: Long) =

@@ -22,6 +22,8 @@ data class Choice(
     val rotation: Int = 0,
     /** Normally follows from [people]; test builds can force it. */
     val facing: Facing? = null,
+    /** Two players' cut-outs cost a quarter of the tracking speed, so only test builds force them. */
+    val capes: Boolean? = null,
 )
 
 /** Runs one source of players and, in test builds, tapes their skeletons. */
@@ -60,7 +62,7 @@ class Session(
                 context,
                 CameraSetup(
                     choice.facing ?: if (choice.people == 1) Facing.FRONT else Facing.REAR_WIDE,
-                    choice.people, choice.rotation,
+                    choice.people, choice.rotation, cutOut = choice.capes ?: (choice.people == 1),
                 ),
                 onError,
             )
