@@ -103,4 +103,15 @@ class TrackingLogicTest {
         assertTrue(framing.top >= 0f)
         assertTrue(framing.top + framing.height <= 1.0001f)
     }
+
+    @Test
+    fun eachPlayerIsLookedForOnTheirOwnSide() {
+        val view = Framing.widest(4f / 3)
+        assertEquals(listOf(view), view.zones(1))
+        val (first, second) = view.zones(2)
+        assertEquals(0f, first.left, 0.001f)
+        assertEquals(1f, second.left + second.width, 0.001f)
+        assertTrue("no gap in the middle", second.left < first.left + first.width)
+        assertTrue("neither sees past the middle by much", first.width < 0.6f)
+    }
 }

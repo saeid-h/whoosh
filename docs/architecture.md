@@ -9,7 +9,7 @@ network permission and no second device.
 
 ```
 camera 1920x1440 at 60 fps, one stream, frames with sensor timestamps
-  |-- small upright copy --> MediaPipe --> smoothing --> player 1 / player 2
+  |-- small upright copy per player --> MediaPipe, one tracker each --> smoothing --> players
   '-- short frame queue ------------------------.
                                                 v
 60 Hz game step <- newest skeleton + the exact picture it came from -> GL passes -> TV or phone

@@ -20,6 +20,7 @@ their owners' licences. This repository does not contain or redistribute them.
 
 | Component | Used by | Licence |
 | --- | --- | --- |
-| AndroidX (Activity, Core, Compose) | app | Apache-2.0 |
+| AndroidX (Activity, Core, Compose, Graphics) | app, core | Apache-2.0 |
+| MediaPipe Tasks Vision and its dependencies | core:tracking | Apache-2.0 |
 | Kotlin standard library | every module | Apache-2.0 |
 | JUnit 4 | tests | EPL-1.0 |
