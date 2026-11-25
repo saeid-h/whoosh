@@ -1,0 +1,31 @@
+# Decision records
+
+Each design decision gets one short, numbered file (an ADR). Never rewrite an
+accepted decision; supersede it with a new one and link both ways.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-agent-instructions.md) | One `AGENTS.md` is the single source of rules for every coding agent | accepted |
+| [0002](0002-rebuild-as-a-game-family.md) | Rebuild from scratch as one app with a module per game | accepted |
+| [0003](0003-native-kotlin-own-renderer.md) | Native Kotlin with a small own OpenGL ES renderer | accepted |
+| [0004](0004-offline-and-content-rules.md) | Fully offline; original content; music approved track by track | accepted |
+
+Number the next file `NNNN-short-title.md` and add its row here in the same change.
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- Status: proposed | accepted | superseded by NNNN
+- Date: YYYY-MM-DD
+
+## Context
+What forces the decision.
+
+## Decision
+What we decided.
+
+## Consequences
+What becomes easier, harder, or required.
+```

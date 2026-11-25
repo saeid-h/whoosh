@@ -1,0 +1,49 @@
+# Whoosh architecture
+
+## The system
+
+One Android app on a Galaxy S25 Ultra. The camera sees one or two players about 1.5 m away, MediaPipe
+finds their bodies on the phone, and a small OpenGL ES 3 renderer draws them inside a comic together
+with the game. The picture goes to a TV over USB-C to HDMI or Smart View. There is no backend, no
+network permission and no second device.
+
+```
+camera 1920x1440 at 60 fps, one stream, frames with sensor timestamps
+  |-- small upright copy --> MediaPipe --> smoothing --> player 1 / player 2
+  '-- short frame queue ------------------------.
+                                                v
+60 Hz game step <- newest skeleton + the exact picture it came from -> GL passes -> TV or phone
+```
+
+Each picture is drawn with the skeleton that was computed from it. A hit therefore happens where the
+player sees their hand, whatever the total delay to the TV is.
+
+## Roles
+
+| Who | Owns |
+| --- | --- |
+| Saeed Hoss | this repository: its code, documentation and releases; merging; play-tests |
+| Parent | phone placement, TV connection, music choice, voice recordings, the parent panel |
+| Players | move; choose games and heroes by hand |
+
+## The players' path
+
+1. A parent places the phone by the TV and connects it.
+2. Hub: choose a game and one or two players by holding a hand over a picture.
+3. For two players the phone is turned around so the rear ultrawide camera sees them.
+4. Step in: the app checks distance and locks on to the players. Hero pick, level, countdown.
+5. Round, stars, and the comic panel they colour in.
+
+## Software structure
+
+| Module | Responsibility |
+| --- | --- |
+| `app` | Hub, parent panel (Compose), choice of TV or phone output, game registry |
+| `core:tracking` | Camera, pose model, smoothing, two-player assignment, replay and scripted sources |
+| `core:render` | GL stage, comic camera look, meshes, paint, particles, text |
+| `core:audio` | Music clock, effects, voice pack, beat tracking, songs from the phone |
+| `core:game-api` | Plain Kotlin contract between games and the app; levels and stars |
+| `core:ui` | Hand cursor, hold-to-choose buttons, HUD, step-in and result screens, tokens, strings |
+| `games:*` | One game each |
+
+Design decisions behind this structure are recorded in [`decisions/`](decisions/README.md).

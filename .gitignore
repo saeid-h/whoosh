@@ -1,0 +1,37 @@
+# Generated output
+/out/
+# Environment files
+.env
+.env.*
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+
+# Personal knowledge base
+/my-docs/
+
+# Private, machine-local material: voice and skeleton recordings
+/local-assets/
+
+# Android / Gradle
+.gradle/
+# recursive on purpose: every module has its own build/
+**/build/
+.kotlin/
+local.properties
+captures/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Python, for the asset scripts
+__pycache__/
+.venv/

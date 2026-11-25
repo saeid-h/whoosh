@@ -1,0 +1,59 @@
+# Whoosh
+
+An offline Android app holding a family of camera motion games for a five-year-old and a second
+player. The phone's camera watches the players, the TV shows them inside a comic, and their bodies
+are the controllers.
+
+> **Status:** rebuilding from scratch. Milestones and what is done: [`docs/roadmap.md`](docs/roadmap.md).
+
+## What is in it
+
+| Game | What you do | Status |
+| --- | --- | --- |
+| Juice Storm (working title) | Slash flying fruit; its juice paints a black-and-white comic world back to colour | planned |
+| Boom Beat (working title) | Hit drums that pop up around you on the beat | planned |
+
+Every game has a Kid level that never fails and a Hero level with hearts. Nothing is streamed, there
+are no ads or purchases, and the app asks for the camera only.
+
+## Repository layout
+
+| Path | What |
+| --- | --- |
+| `AGENTS.md` | Rules for every coding agent; `CLAUDE.md`, `GEMINI.md` and `.clinerules` point to it |
+| `app/` | The installable app: hub, parent panel, TV output, list of games |
+| `core/` | Shared modules: tracking, rendering, audio, the game contract, shared screens |
+| `games/` | One module per game |
+| `assets-src/` | Scripts that build the 3D models |
+| `tools/` | Helper scripts |
+| `docs/` | Architecture, decision records, roadmap, progress |
+| `DESIGN.md` | The comic look and the rules for screens a child uses |
+| `local-assets/` | Ignored: voice and skeleton recordings |
+| `my-docs/` | Ignored local agent knowledge base; not every checkout has one |
+
+## Quick start
+
+```bash
+echo "sdk.dir=$ANDROID_HOME" > local.properties      # ignored; machine-specific
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)      # macOS
+./gradlew assembleDebug lint testDebugUnitTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md): the system and how a camera picture becomes a game.
+- [Decision records](docs/decisions/README.md): one ADR per design decision.
+- [Design](DESIGN.md): the look, and the rules for hands, text and safety.
+- [Roadmap](docs/roadmap.md) and [progress](docs/progress.md): what is planned and what landed.
+- [Changelog](CHANGELOG.md): one entry per release.
+
+## License
+
+Proprietary to Saeed Hoss; all rights reserved. See [`LICENSE`](LICENSE). Third-party material is
+listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and stays under its owners' terms.
+
+## Contributing
+
+Work happens on topic branches and lands on `main` through a reviewed pull request, with
+Conventional Commits messages. Coding agents follow [`AGENTS.md`](AGENTS.md).
