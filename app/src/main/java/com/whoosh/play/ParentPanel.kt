@@ -47,6 +47,7 @@ data class PanelState(
 class PanelActions(
     val onTap: (Vec2) -> Unit,
     val onHub: () -> Unit,
+    val onConnectTv: () -> Unit,
     val onMirror: () -> Unit,
     val onMusic: () -> Unit,
     val onLanguage: () -> Unit,
@@ -135,6 +136,7 @@ private fun Buttons(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(actions.onHub) { Text(stringResource(R.string.hub)) }
+            if (state.tv == null) OutlinedButton(actions.onConnectTv) { Text(stringResource(R.string.connect_tv)) }
             OutlinedButton(actions.onMusic) {
                 Text(stringResource(if (state.music) R.string.music_off else R.string.music_on))
             }

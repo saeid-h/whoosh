@@ -2,6 +2,7 @@ package com.whoosh.play
 
 import android.Manifest
 import android.app.LocaleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -11,6 +12,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.LocaleList
 import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -132,6 +136,7 @@ class MainActivity : ComponentActivity() {
                 PanelActions(
                     onTap = scene::tap,
                     onHub = { scene.request(Hub()) },
+                    onConnectTv = ::connectTv,
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onMusic = ::toggleMusic,
                     onLanguage = ::switchLanguage,
@@ -202,6 +207,24 @@ class MainActivity : ComponentActivity() {
         val persian = resources.configuration.locales[0].language == "fa"
         getSystemService(LocaleManager::class.java).applicationLocales =
             LocaleList.forLanguageTags(if (persian) "en" else "fa")
+    }
+
+    /**
+     * Only the system may connect a TV, so the parent does it on the system's own screen. On a Samsung phone
+     * Android's standard screen finds Google Cast only, so Smart View comes first.
+     */
+    private fun connectTv() {
+        val smartView = Intent(Intent.ACTION_VIEW, "applink://com.samsung.android.smartmirroring/launchActivity".toUri())
+        for (screen in listOf(smartView, Intent(Settings.ACTION_CAST_SETTINGS))) {
+            try {
+                return startActivity(screen)
+            } catch (e: ActivityNotFoundException) {
+                Log.i("Whoosh.Tv", "not on this phone: $screen")
+            } catch (e: SecurityException) {
+                Log.w("Whoosh.Tv", "not for other apps: $screen", e)
+            }
+        }
+        problem = getString(R.string.no_tv_screen)
     }
 
     private fun toggleMusic() {
