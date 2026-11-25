@@ -10,6 +10,9 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+/** The part of a song that is played. */
+data class Part(val from: Float, val to: Float)
+
 /** When the beats of a song fall, in seconds, and how loud the song is around each. */
 class BeatMap(val beats: FloatArray, val loudness: FloatArray) {
     init {
@@ -19,6 +22,20 @@ class BeatMap(val beats: FloatArray, val loudness: FloatArray) {
     /** Seconds from beat to beat. */
     val period: Float
         get() = if (beats.size < 2) 0.5f else beats.toList().zipWithNext { a, b -> b - a }.sorted().let { it[it.size / 2] }
+
+    /** The loudest stretch of [length] seconds: usually where a song is most fun. */
+    fun part(length: Float): Part {
+        val first = beats.first()
+        val last = beats.last()
+        if (last - first <= length) return Part((first - 0.5f).coerceAtLeast(0f), last + 1f)
+        val start = beats.indices.filter { beats[it] + length <= last }.maxBy { i ->
+            var sum = 0f
+            var j = i
+            while (j < beats.size && beats[j] < beats[i] + length) sum += loudness[j++]
+            sum / (j - i)
+        }
+        return Part((beats[start] - 0.5f).coerceAtLeast(0f), beats[start] + length)
+    }
 
     fun write(): String = beats.indices.joinToString("\n") { "${beats[it]} ${loudness[it]}" }
 

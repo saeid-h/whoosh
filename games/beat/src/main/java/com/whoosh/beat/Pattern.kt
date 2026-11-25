@@ -1,6 +1,7 @@
 package com.whoosh.beat
 
 import com.whoosh.audio.BeatMap
+import com.whoosh.audio.Part
 import com.whoosh.game.Level
 import com.whoosh.game.Side
 import com.whoosh.game.Vec2
@@ -23,26 +24,10 @@ data class Note(
     val shared: Boolean = false,
 )
 
-/** The part of a song that is played. */
-data class Part(val from: Float, val to: Float)
-
 object Patterns {
     const val LEAD_IN = 3f
 
-    fun part(map: BeatMap, level: Level): Part {
-        val first = map.beats.first()
-        val last = map.beats.last()
-        val length = if (level == Level.KID) 90f else 150f
-        if (last - first <= length) return Part((first - 0.5f).coerceAtLeast(0f), last + 1f)
-        // The loudest stretch is usually where a song is most fun.
-        val start = map.beats.indices.filter { map.beats[it] + length <= last }.maxBy { i ->
-            var sum = 0f
-            var j = i
-            while (j < map.beats.size && map.beats[j] < map.beats[i] + length) sum += map.loudness[j++]
-            sum / (j - i)
-        }
-        return Part((map.beats[start] - 0.5f).coerceAtLeast(0f), map.beats[start] + length)
-    }
+    fun part(map: BeatMap, level: Level): Part = map.part(if (level == Level.KID) 90f else 150f)
 
     /**
      * Two players answer each other phrase by phrase. After both have had a turn they hit the drum between
