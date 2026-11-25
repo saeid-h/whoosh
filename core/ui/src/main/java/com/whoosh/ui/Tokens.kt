@@ -7,4 +7,7 @@ object Tokens {
 
     const val LEFT = 0xFF2C6BE0.toInt()
     const val RIGHT = 0xFFFF8A1F.toInt()
+
+    const val P1 = 0xFFE5342E.toInt()
+    const val P2 = 0xFF1FA65A.toInt()
 }

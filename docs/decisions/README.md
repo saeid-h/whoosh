@@ -9,6 +9,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0002](0002-rebuild-as-a-game-family.md) | Rebuild from scratch as one app with a module per game | accepted |
 | [0003](0003-native-kotlin-own-renderer.md) | Native Kotlin with a small own OpenGL ES renderer | accepted |
 | [0004](0004-offline-and-content-rules.md) | Fully offline; original content; music approved track by track | accepted |
+| [0005](0005-one-tracker-per-player.md) | Camera2, and one single-person tracker per player | accepted |
 
 Number the next file `NNNN-short-title.md` and add its row here in the same change.
 
