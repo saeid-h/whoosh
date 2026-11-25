@@ -3,6 +3,11 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-25: `feat/m4-heroes` (milestone 4)
+
+- Four heroes, hero pick, comic book and result, the family's voice, Persian.
+- Left open: masks on real heads, the recordings, the Persian wording, a play-test; no trails, calls or cape.
+
 ## 2026-11-25: `feat/m3-beat` (milestone 3)
 
 - Beat tracker, beat game, seven songs, songs from the phone, delay kept per output.
