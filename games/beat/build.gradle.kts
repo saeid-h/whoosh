@@ -1,0 +1,14 @@
+plugins {
+  alias(libs.plugins.android.library)
+}
+
+android {
+  namespace = "com.whoosh.beat"
+}
+
+dependencies {
+  implementation(project(":core:audio"))
+  implementation(project(":core:game-api"))
+  implementation(project(":core:render"))
+  implementation(project(":core:ui"))
+}
