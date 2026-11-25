@@ -1,5 +1,6 @@
 package com.whoosh.fruit
 
+import com.whoosh.audio.Line
 import com.whoosh.audio.Sfx
 import com.whoosh.game.Hand
 import com.whoosh.game.Player
@@ -120,11 +121,16 @@ internal class FruitScene(
                 slowFor = SLOW_S
                 shout(kit.words[random.nextInt(kit.words.size)], event.at - Vec2(0f, 0.1f), 0.17f, Tokens.GOOD)
                 kit.sounds.play(Sfx.COMBO)
+                kit.voice.praise(random.nextInt(100))
             }
-            is Happening.SuperHands -> kit.sounds.play(Sfx.SUPER)
+            is Happening.SuperHands -> {
+                kit.sounds.play(Sfx.SUPER)
+                kit.voice.say(Line.SUPER_HANDS)
+            }
             is Happening.GiantHit -> hitGiant(event)
             is Happening.Finale -> {
                 kit.sounds.play(Sfx.GO)
+                kit.voice.say(Line.GIANT, matters = true)
                 giantShake = 0.6f
             }
             is Happening.Over -> {
@@ -179,6 +185,7 @@ internal class FruitScene(
         splash(event.what.at, 0.2f, Tokens.INK, stay = 3f)
         spray(event.what.at, Vec2(0f, -1f), Tokens.INK, 10, event.what.radius)
         kit.sounds.play(Sfx.INK)
+        kit.voice.say(Line.INK)
     }
 
     private fun hitGiant(event: Happening.GiantHit) {
@@ -209,6 +216,7 @@ internal class FruitScene(
         }
         shout(kit.words[0], middle, 0.3f, Tokens.PAINT[0])
         kit.sounds.play(Sfx.KASPLASH)
+        kit.voice.say(Line.KASPLASH, matters = true)
     }
 
     private fun shout(text: String, at: Vec2, size: Float, colour: Int) {

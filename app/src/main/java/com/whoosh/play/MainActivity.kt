@@ -1,6 +1,7 @@
 package com.whoosh.play
 
 import android.Manifest
+import android.app.LocaleManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -8,6 +9,7 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Bundle
+import android.os.LocaleList
 import android.os.PowerManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -25,6 +27,7 @@ import com.whoosh.audio.Music
 import com.whoosh.audio.SongDeck
 import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
+import com.whoosh.audio.Voice
 import com.whoosh.beat.BeatGame
 import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
@@ -39,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var sounds: Sounds
     private lateinit var music: Music
     private lateinit var shelf: SongShelf
+    private lateinit var voice: Voice
     private lateinit var deck: SongDeck
     private lateinit var stage: GlStage
     private lateinit var session: Session
@@ -79,11 +83,14 @@ class MainActivity : ComponentActivity() {
         val font = if (persian) com.whoosh.ui.R.font.lalezar else com.whoosh.ui.R.font.bangers
         sounds = Sounds(this)
         music = Music(this)
+        voice = Voice(this)
+        voice.load(if (persian) "fa" else "en")
         shelf = SongShelf(this)
         deck = SongDeck(this)
         // Test builds can be run at night: `--ez quiet true`.
         val quiet = debuggable && intent.getBooleanExtra("quiet", false)
         sounds.muted = quiet
+        voice.muted = quiet
         deck.muted = quiet
         musicOn = settings.getBoolean(MUSIC, true) && !quiet
         music.on = musicOn
@@ -94,7 +101,10 @@ class MainActivity : ComponentActivity() {
             first = ::firstScreen,
             title = { getString(it) },
             words = resources.getStringArray(R.array.burst_words).toList(),
+            comicWords = resources.getStringArray(R.array.comic).toList(),
+            progress = Progress(settings, pretend = fromIntent().source != SourceKind.CAMERA),
             sounds = sounds,
+            voice = voice,
             shelf = shelf,
             deck = deck,
             delayS = { delayMs / 1000f },
@@ -102,6 +112,7 @@ class MainActivity : ComponentActivity() {
             onPeople = { people -> runOnUiThread { people(people) } },
             onFrame = { runOnUiThread { session.frameAgain() } },
             onMusic = { mood -> runOnUiThread { music.play(mood) } },
+            isDark = { session.dark },
             onLively = { lively -> runOnUiThread { session.lively = lively } },
         )
         stage = GlStage(scene)
@@ -122,6 +133,7 @@ class MainActivity : ComponentActivity() {
                     onHub = { scene.request(Hub()) },
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onMusic = ::toggleMusic,
+                    onLanguage = ::switchLanguage,
                     onAddSong = { pickSong.launch(arrayOf("audio/*")) },
                     onForgetSongs = shelf::removeOwn,
                     onChoice = ::choose,
@@ -161,6 +173,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         stage.release()
         sounds.release()
+        voice.release()
         music.release()
         deck.stop()
         tone?.release()
@@ -181,6 +194,13 @@ class MainActivity : ComponentActivity() {
     /** A screen asked for this many players; the camera restarts only when that changes. */
     private fun people(count: Int) {
         if (choice.people != count) choose(choice.copy(people = count))
+    }
+
+    /** Android recreates the activity in the other language. */
+    private fun switchLanguage() {
+        val persian = resources.configuration.locales[0].language == "fa"
+        getSystemService(LocaleManager::class.java).applicationLocales =
+            LocaleList.forLanguageTags(if (persian) "en" else "fa")
     }
 
     private fun toggleMusic() {
@@ -216,6 +236,9 @@ class MainActivity : ComponentActivity() {
             "mirror" -> mirror
             "fruit" -> StepIn(Plan(GAMES[0], people, level))
             "beat" -> StepIn(Plan(GAMES[1], people, level, shelf.songs.first()))
+            "hero" -> PickHero(Plan(GAMES[0], people, level))
+            "book" -> BookScreen()
+            "result" -> Result(Plan(GAMES[0], people, level), intent.getIntExtra("stars", 3).coerceIn(1, 3))
             "songs" -> PickSong(Plan(GAMES[1], people, level))
             else -> Hub()
         }

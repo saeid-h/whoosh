@@ -14,6 +14,17 @@
   <string name="music_on">روشن کردن موسیقی بازی</string>
   <string name="add_song">افزودن آهنگ من</string>
   <string name="forget_songs">حذف آهنگ‌های من از فهرست</string>
+  <string name="language">English</string>
+  <string-array name="comic">
+    <item>شهر رنگ‌ها</item>
+    <item>لکه همه را نوشید!</item>
+    <item>ای وای...</item>
+    <item>قهرمان‌ها، برویم!</item>
+    <item>شِلِپ! شُلوپ!</item>
+    <item>بوم بوم!</item>
+    <item>ببخشید قهرمان‌ها!</item>
+    <item>رنگ برای همه!</item>
+  </string-array>
   <string name="credits">سازندگان</string>
   <string name="close">بستن</string>
   <string name="credits_text">موسیقی از Kevin MacLeod (incompetech.com): %1$s. با مجوز Creative Commons: By Attribution 4.0، http://creativecommons.org/licenses/by/4.0/. با بلندی یکسان دوباره کدگذاری شده است.\n\nقلم‌ها: Bangers و Lalezar با مجوز SIL Open Font License 1.1.\nردیابی بدن: MediaPipe از Google با مجوز Apache 2.0.\n\nبقیه، از جمله «رنگ شادی»، برای ووش ساخته شده است.</string>

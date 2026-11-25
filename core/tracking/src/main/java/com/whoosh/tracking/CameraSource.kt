@@ -61,6 +61,7 @@ class CameraSource(
     val gapMs = Timings()
 
     val gain: Int get() = feed?.gain ?: 0
+    val dark: Boolean get() = feed?.dark == true
     val cameraFps: Int get() = feed?.fps ?: 0
 
     override fun start(onSeen: (Seen) -> Unit) {

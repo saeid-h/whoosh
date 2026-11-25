@@ -7,6 +7,7 @@ import com.whoosh.audio.Mood
 import com.whoosh.audio.SongDeck
 import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
+import com.whoosh.audio.Voice
 import com.whoosh.game.Player
 import com.whoosh.game.Vec2
 import com.whoosh.render.ComicPass
@@ -22,7 +23,8 @@ import com.whoosh.render.ToonPass
 import com.whoosh.tracking.Seen
 import com.whoosh.ui.Game
 import com.whoosh.ui.Kit
-import com.whoosh.ui.LionGear
+import com.whoosh.ui.HeroFigure
+import com.whoosh.ui.HeroGear
 import com.whoosh.ui.Tokens
 import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -33,6 +35,9 @@ class Stagehand(
     val kit: Kit,
     val games: List<Game>,
     val title: (Int) -> String,
+    val progress: Progress,
+    val figure: HeroFigure,
+    val comic: Comic,
     private val scene: WhooshScene,
 ) {
     /** Seconds since the app started drawing. */
@@ -44,6 +49,9 @@ class Stagehand(
     fun setPeople(count: Int) = scene.onPeople(count)
 
     fun frameAgain() = scene.onFrame()
+
+    /** Too little light for quick tracking. */
+    fun dark() = scene.isDark()
 
     /** Null is silence. */
     fun music(mood: Mood?) = scene.onMusic(mood)
@@ -74,7 +82,10 @@ class WhooshScene(
     private val first: () -> Screen,
     private val title: (Int) -> String,
     private val words: List<String>,
+    private val comicWords: List<String>,
+    private val progress: Progress,
     private val sounds: Sounds,
+    private val voice: Voice,
     private val shelf: SongShelf,
     private val deck: SongDeck,
     private val delayS: () -> Float,
@@ -82,12 +93,13 @@ class WhooshScene(
     internal val onPeople: (Int) -> Unit,
     internal val onFrame: () -> Unit,
     internal val onMusic: (Mood?) -> Unit,
+    internal val isDark: () -> Boolean,
     private val onLively: (Boolean) -> Unit,
 ) : GlScene {
     private lateinit var textures: PictureTextures
     private lateinit var comic: ComicPass
     private lateinit var hand: Stagehand
-    private lateinit var gear: LionGear
+    private lateinit var gear: HeroGear
 
     private val incoming = AtomicReference<Seen?>()
     private val taps = ConcurrentLinkedQueue<Vec2>()
@@ -131,10 +143,11 @@ class WhooshScene(
     override fun create(egl: Egl) {
         textures = PictureTextures(egl.display)
         val painter = Painter()
-        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, words, shelf, deck, delayS)
+        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck, delayS)
         comic = ComicPass(textures)
-        gear = LionGear()
-        hand = Stagehand(kit, games, title, this)
+        gear = HeroGear()
+        val figure = HeroFigure(gear)
+        hand = Stagehand(kit, games, title, progress, figure, Comic(figure, comicWords), this)
         next = first()
     }
 
@@ -164,7 +177,7 @@ class WhooshScene(
         }
         comic.draw(picture, map, width, height, screen?.colour ?: 1f, hand.kit.paint)
         if (seen != null && picture == null) players.forEach { drawFigure(hand.kit.painter, it) }
-        gear.draw(hand.kit, players)
+        gear.draw(hand.kit, players, progress::hero)
         screen?.draw(hand, players)
         if (showStats) hand.kit.say(stats(), Vec2(0.03f, 0.96f), 0.045f, Tokens.PAPER, align = 0f)
         hand.kit.painter.flush()
@@ -180,6 +193,7 @@ class WhooshScene(
         retired.clear()
         shown = null
         games.forEach { it.release() }
+        hand.figure.release()
         gear.release()
         textures.release()
     }

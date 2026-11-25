@@ -2,6 +2,7 @@ package com.whoosh.beat
 
 import android.os.SystemClock
 import com.whoosh.audio.BeatMap
+import com.whoosh.audio.Line
 import com.whoosh.audio.Sfx
 import com.whoosh.audio.Song
 import com.whoosh.game.Level
@@ -142,8 +143,10 @@ internal class BeatScene(
         }
         perfect = if (event.perfect) perfect + 1 else 0
         if (note.boom && note.side == Side.RIGHT) {
+            kit.voice.say(Line.BOOM)
             shout(kit.words[1], player.body.shoulders - Vec2(0f, player.body.scale * 1.2f), 0.2f)
         } else if (perfect > 0 && perfect % STREAK == 0) {
+            kit.voice.praise(random.nextInt(100))
             shout(kit.words[random.nextInt(kit.words.size)], at, 0.15f)
         }
     }
