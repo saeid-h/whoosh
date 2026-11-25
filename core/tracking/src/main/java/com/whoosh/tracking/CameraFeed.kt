@@ -43,7 +43,18 @@ class CameraFeed(
     @Volatile var gain = 0
         private set
 
-    val fps: Int get() = light.fps
+    /** The most the camera should deliver; light may allow less. Half speed lets the sensor rest. */
+    private var cap = 60
+
+    val fps: Int get() = minOf(light.fps, cap)
+
+    fun limit(wanted: Int) {
+        val new = if (wanted > 30) 60 else 30
+        if (new == cap) return
+        cap = new
+        Log.i(TAG, "paced, now $fps fps")
+        repeat()
+    }
 
     /** The caller has made sure that the camera permission was granted. */
     @SuppressLint("MissingPermission")
@@ -51,6 +62,7 @@ class CameraFeed(
         stop()
         running = true
         light = LightMeter()
+        cap = 60
         try {
             val lens = Lens.choose(context, facing)
             rotation = lens.rotation(displayRotation)
@@ -149,7 +161,7 @@ class CameraFeed(
 
     private fun repeat() {
         val builder = request ?: return
-        builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(light.fps, light.fps))
+        builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(fps, fps))
         try {
             session?.setSingleRepeatingRequest(builder.build(), executor, Metered())
         } catch (e: Exception) {

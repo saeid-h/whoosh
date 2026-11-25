@@ -46,10 +46,10 @@ class TextPainter(private val painter: Painter, private val face: Typeface) {
         val metrics = paint.fontMetrics
         val pad = paint.strokeWidth
         val w = ceil(paint.measureText(text) + pad * 2).toInt().coerceAtLeast(1)
-        val h = ceil(metrics.bottom - metrics.top + pad * 2).toInt()
+        val h = ceil(metrics.descent - metrics.ascent + pad * 2).toInt()
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val y = pad - metrics.top
+        val y = pad - metrics.ascent
         paint.style = Paint.Style.STROKE
         paint.color = outline
         canvas.drawText(text, pad, y, paint)

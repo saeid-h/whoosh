@@ -11,4 +11,6 @@ dependencies {
   implementation(project(":core:game-api"))
   implementation(project(":core:render"))
   implementation(project(":core:ui"))
+
+  testImplementation(libs.junit)
 }

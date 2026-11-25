@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Whoosh</string>
+  <string name="hub">Games</string>
+  <string name="mirror">Mirror test</string>
+  <string-array name="burst_words">
+    <item>KA-SPLASH!</item>
+    <item>POW!</item>
+    <item>WOW!</item>
+    <item>BAM!</item>
+    <item>ZAP!</item>
+  </string-array>
+  <string name="music_off">Game music off (keep Spotify)</string>
+  <string name="music_on">Game music on</string>
+  <string name="credits">Credits</string>
+  <string name="close">Close</string>
+  <string name="credits_text">Music by Kevin MacLeod (incompetech.com): %1$s. Licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/. Re-encoded at even loudness.\n\nFonts: Bangers and Lalezar, SIL Open Font License 1.1.\nBody tracking: MediaPipe by Google, Apache License 2.0.\n\nEverything else, including Reng-e Shadi, was made for Whoosh.</string>
   <string name="parent">Parent</string>
   <string name="on_tv">Playing on %1$s</string>
   <string name="allow_camera">Allow the camera</string>

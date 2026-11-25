@@ -10,4 +10,18 @@ object Tokens {
 
     const val P1 = 0xFFE5342E.toInt()
     const val P2 = 0xFF1FA65A.toInt()
+
+    const val GOOD = 0xFFFFCF2E.toInt()
+    const val QUIET = 0xFF9A93A8.toInt()
+
+    /** Fruit and paint. */
+    val PAINT = intArrayOf(
+        0xFFE5342E.toInt(), 0xFFFF8A1F.toInt(), 0xFFFFD84A.toInt(),
+        0xFF5CC23E.toInt(), 0xFF2CB5E0.toInt(), 0xFFB14FD8.toInt(),
+    )
+
+    /** Hold-to-choose. DESIGN.md: 220 px wide at 1080p, 1.2 s. */
+    const val TARGET = 0.125f
+    const val HOLD_S = 1.2f
+    const val PAUSE_HOLD_S = 2f
 }

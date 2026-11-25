@@ -33,6 +33,18 @@ class Session(
     private var source: TrackingSource? = null
     @Volatile private var tape: Writer? = null
 
+    var lively = false
+        set(value) {
+            field = value
+            pace()
+        }
+
+    var heat = 0
+        set(value) {
+            field = value
+            pace()
+        }
+
     val taping: Boolean get() = tape != null
 
     /** Readable over adb, in the app's own folder; never leaves the phone by itself. */
@@ -54,6 +66,7 @@ class Session(
                 ?: return onError("no recording yet")
         }
         source = made
+        pace()
         made.start { seen ->
             tape?.let { synchronized(it) { if (tape === it) SkeletonTape.write(it, seen.tracked) } }
             onSeen(seen)
@@ -64,6 +77,12 @@ class Session(
         source?.stop()
         source = null
         setTaping(false)
+    }
+
+    private fun pace() {
+        val pace = (source as? CameraSource)?.pace ?: return
+        pace.lively = lively
+        pace.heat = heat
     }
 
     fun frameAgain() = (source as? CameraSource)?.frameAgain()
@@ -94,8 +113,8 @@ class Session(
             )
         }
         return String.format(
-            Locale.ROOT, "%.0f/s, sees %d, %s, camera %d fps, gain %d",
-            perSecond, camera.playersSeen, cost.joinToString(", "), camera.cameraFps, camera.gain,
+            Locale.ROOT, "%.0f/s of %d, sees %d, %s, camera %d fps, gain %d",
+            perSecond, camera.pace.wanted, camera.playersSeen, cost.joinToString(", "), camera.cameraFps, camera.gain,
         )
     }
 

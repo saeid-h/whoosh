@@ -1,0 +1,53 @@
+package com.whoosh.ui
+
+import com.whoosh.audio.Sounds
+import com.whoosh.game.Level
+import com.whoosh.game.Player
+import com.whoosh.game.Vec2
+import com.whoosh.render.PaintMask
+import com.whoosh.render.Painter
+import com.whoosh.render.TextPainter
+import com.whoosh.render.ToonPass
+
+/** What a game draws and sounds with. [words] are the comic burst words in the current language. */
+class Kit(
+    val painter: Painter,
+    val text: TextPainter,
+    val toon: ToonPass,
+    val paint: PaintMask,
+    val sounds: Sounds,
+    val words: List<String>,
+) {
+    /** Lettering in the look's usual colours. */
+    fun say(text: String, at: Vec2, height: Float, fill: Int = Tokens.PAPER, align: Float = 0.5f) =
+        this.text.draw(text, at, height, fill, Tokens.INK, align)
+}
+
+/** One game of the family. Adding a game is one of these, in a module of its own. */
+interface Game {
+    /** [title] is a string resource. */
+    val title: Int
+
+    fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float)
+
+    fun start(kit: Kit, level: Level, people: Int, seed: Int): GameRound
+
+    /** Gives back GL memory. */
+    fun release()
+}
+
+/** A round being played. Called on the drawing thread. */
+interface GameRound {
+    /** How much colour has come back, 0 to 1. */
+    val colour: Float
+
+    /** Null while playing. */
+    val stars: Int?
+
+    /** [fresh] says whether [players] come from a new camera picture. */
+    fun update(dt: Float, players: List<Player>, fresh: Boolean)
+
+    fun draw(players: List<Player>)
+
+    fun release()
+}
