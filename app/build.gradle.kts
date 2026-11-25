@@ -73,3 +73,16 @@ androidComponents {
     tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(check) }
   }
 }
+
+// RepositoryTest reads files outside this module; without this Gradle would skip it when they change.
+tasks.withType<Test>().configureEach {
+  inputs
+    .files(
+      fileTree(rootDir) {
+        include("THIRD_PARTY_NOTICES.md", "**/src/main/assets/**", "**/src/main/res/**")
+        exclude("**/build/**")
+      }
+    )
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+    .withPropertyName("repositoryFiles")
+}
