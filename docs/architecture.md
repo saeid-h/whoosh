@@ -41,7 +41,7 @@ player sees their hand, whatever the total delay to the TV is.
 | `app` | Screens from hub to result, parent panel (Compose), choice of TV or phone output, game registry |
 | `core:tracking` | Camera, pose model, smoothing, two-player assignment, replay and scripted sources |
 | `core:render` | GL stage, comic camera look, meshes, paint, particles, text |
-| `core:audio` | Music clock, effects, voice pack, beat tracking, songs from the phone |
+| `core:audio` | Background music, effects, beat tracking, songs from the phone and the clock they play by |
 | `core:game-api` | Plain Kotlin contract between games and the app; levels and stars |
 | `core:ui` | The drawing contract of a game (`Game`, `GameRound`, `Kit`), hold-to-choose, ribbons, comic shapes, tokens |
 | `games:*` | One game each |
