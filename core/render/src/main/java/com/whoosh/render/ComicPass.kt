@@ -11,25 +11,51 @@ class ComicPass(private val textures: PictureTextures) {
         val map = glGetUniformLocation(program, "uMap")
         val size = glGetUniformLocation(program, "uSize")
         val colour = glGetUniformLocation(program, "uColour")
+        val paint = glGetUniformLocation(program, "uPaint")
+        val camera = glGetUniformLocation(program, "uCam")
     }
 
-    /** [colour] 0 is the ink-and-paper world, 1 is full colour. */
-    fun draw(picture: Picture?, map: PictureMap, width: Int, height: Int, colour: Float) {
+    /**
+     * [colour] 0 is the ink-and-paper world, 1 is full colour; between, colour spreads in blots.
+     * Where [paint] landed there is colour in any case.
+     */
+    fun draw(
+        picture: Picture?,
+        map: PictureMap,
+        width: Int,
+        height: Int,
+        colour: Float,
+        paint: PaintMask,
+    ) {
         val u = if (picture == null) backdrop else camera
         glDisable(GL_BLEND)
         glUseProgram(u.program)
         glUniform2f(u.size, width.toFloat(), height.toFloat())
         glUniform1f(u.colour, colour)
+        glUniform1i(u.paint, 1)
+        glActiveTexture(GL_TEXTURE1)
+        glBindTexture(GL_TEXTURE_2D, paint.texture)
         if (picture != null) {
             glUniformMatrix3fv(u.map, 1, false, map.columns(), 0)
+            glUniform1i(u.camera, 0)
             glActiveTexture(GL_TEXTURE0)
             textures.bind(picture)
         }
         glDrawArrays(GL_TRIANGLES, 0, 3)
+        glActiveTexture(GL_TEXTURE0)
     }
 
     private companion object {
         const val HALFTONE = """
+uniform sampler2D uPaint;
+// How far the colour has come back here. The edge of a blot is sharp, like wet paint.
+float reveal(vec2 uv, float colour) {
+  vec2 p = uv * vec2(5.3, 3.0);
+  float blots = 0.5 + 0.22 * sin(p.x * 1.7 + 1.3 * sin(p.y * 1.9)) + 0.18 * sin(p.y * 2.3 - p.x * 0.8 + 2.0)
+    + 0.10 * sin(p.x * 4.1 - p.y * 3.3);
+  float spread = smoothstep(blots - 0.03, blots + 0.03, colour * 1.16 - 0.08);
+  return max(spread, texture(uPaint, vec2(uv.x, 1.0 - uv.y)).r);
+}
 // A printed dot: 1 inside, 0 outside. amount 0..1 sets its size, the grid is turned 45 degrees.
 float dots(vec2 px, float cell, float amount) {
   vec2 r = mat2(0.7071, 0.7071, -0.7071, 0.7071) * px / cell;
@@ -78,8 +104,9 @@ void main() {
   vec3 lively = clamp(mix(vec3(luma(flatColour)), flatColour, 1.35) * 1.06, 0.0, 1.0);
   vec3 colour = mix(c, lively, 0.65);
 
-  vec3 result = mix(print, colour, uColour);
-  result = mix(result, INK, line * mix(0.9, 0.7, uColour));
+  float back = reveal(vUv, uColour);
+  vec3 result = mix(print, colour, back);
+  result = mix(result, INK, line * mix(0.9, 0.7, back));
   float far = length((vUv - 0.5) * vec2(1.0, 0.9));
   result = mix(result, INK, 0.75 * dots(px, 16.0 * unit, (far - 0.46) * 2.2));
   outColor = vec4(result, 1.0);
@@ -94,7 +121,7 @@ $HALFTONE
 void main() {
   float unit = uSize.y / 1080.0;
   vec3 paper = vec3(1.0, 0.965, 0.890);
-  vec3 tint = mix(vec3(0.80), vec3(0.45, 0.72, 0.95), uColour);
+  vec3 tint = mix(vec3(0.80), vec3(0.45, 0.72, 0.95), reveal(vUv, uColour));
   float far = length((vUv - vec2(0.5, 0.55)) * vec2(1.0, 0.9));
   outColor = vec4(mix(paper, tint, dots(vUv * uSize, 26.0 * unit, far * 1.5 - 0.15)), 1.0);
 }"""
