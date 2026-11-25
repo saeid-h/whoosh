@@ -7,7 +7,7 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | --- | --- | --- | --- |
 | 0 | Clean slate | Rules, docs and modules exist; a title screen launches; the app asks for the camera only | done |
 | 1 | See yourself | Camera, tracking for one and two players, comic camera look, TV output and lag test meet the targets below | in review |
-| 2 | Fruit game | A child plays Kid alone and with a parent on the TV; 15 minutes without a crash | planned |
+| 2 | Fruit game | A child plays Kid alone and with a parent on the TV; 15 minutes without a crash | in progress; music and the first hero mask are missing |
 | 3 | Beat game | Beats land on time on the TV; a song from the phone works | planned |
 | 4 | Heroes, comic, voice | Four heroes, comic pages, recorded voice, English and Persian, credits; release 1.0.0 | planned |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |

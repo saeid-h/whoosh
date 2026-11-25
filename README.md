@@ -10,7 +10,7 @@ are the controllers.
 
 | Game | What you do | Status |
 | --- | --- | --- |
-| Juice Storm (working title) | Slash flying fruit; its juice paints a black-and-white comic world back to colour | planned |
+| Juice Storm (working title) | Slash flying fruit; its juice paints a black-and-white comic world back to colour | playable, not yet play-tested |
 | Boom Beat (working title) | Hit drums that pop up around you on the beat | planned |
 
 Every game has a Kid level that never fails and a Hero level with hearts. Nothing is streamed, there
