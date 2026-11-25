@@ -6,7 +6,6 @@ import com.whoosh.game.Level
 import com.whoosh.game.Player
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
-import com.whoosh.ui.Game
 import com.whoosh.ui.GameRound
 import com.whoosh.ui.HoldTimer
 import com.whoosh.ui.Tokens
@@ -16,12 +15,14 @@ import kotlin.math.ceil
 import kotlin.math.sin
 
 /** Waits until everyone is in their place and still, then counts down. */
-class StepIn(private val game: Game, private val people: Int, private val level: Level) : Screen {
+class StepIn(private val plan: Plan) : Screen {
+    private val people = plan.people
     private var ready = 0f
     private var count = 0f
     private var ticked = 4
     private var framed = false
     private var age = 0f
+    private var songReady = true
 
     override val lively get() = true
 
@@ -30,7 +31,8 @@ class StepIn(private val game: Game, private val people: Int, private val level:
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         hand.setPeople(people)
-        hand.music(if (level == Level.KID) Mood.KID else Mood.HERO)
+        hand.music(if (plan.song != null) null else if (plan.level == Level.KID) Mood.KID else Mood.HERO)
+        plan.song?.let(hand.kit.shelf::prepare)
     }
 
     override fun update(
@@ -38,7 +40,10 @@ class StepIn(private val game: Game, private val people: Int, private val level:
     ) {
         age += dt
         val all = players.size == people && players.all { it.hands.isNotEmpty() }
-        ready = if (all) ready + dt else 0f
+        val song = plan.song
+        if (song != null && hand.kit.shelf.hopeless(song)) return hand.go(PickSong(plan))
+        songReady = song == null || hand.kit.shelf.beats(song) != null
+        ready = if (all && songReady) ready + dt else 0f
         if (ready > FRAME_S && !framed) {
             framed = true
             hand.frameAgain()
@@ -52,7 +57,7 @@ class StepIn(private val game: Game, private val people: Int, private val level:
         }
         if (count >= COUNT_S) {
             hand.kit.sounds.play(Sfx.GO)
-            hand.go(Playing(game, people, level))
+            hand.go(Playing(plan))
         }
     }
 
@@ -67,6 +72,8 @@ class StepIn(private val game: Game, private val people: Int, private val level:
             painter.ring(at, 0.16f * grow, 0.028f, tint)
         }
         if (people == 2 && players.isEmpty()) drawTurnPhone(hand)
+        // Finding the beats of a new song takes a few seconds.
+        if (!songReady) PickSong.record(hand, Vec2(Stage.WIDTH / 2, 0.4f), 0.16f, Tokens.GOOD, age * 2)
         drawHands(painter, players)
         if (count > 0f) {
             val left = ceil(COUNT_S - count).toInt()
@@ -98,7 +105,7 @@ class StepIn(private val game: Game, private val people: Int, private val level:
 }
 
 /** A round, with a pause that takes a deliberate hold. */
-class Playing(private val game: Game, private val people: Int, private val level: Level) : Screen {
+class Playing(private val plan: Plan) : Screen {
     private var round: GameRound? = null
     private var paused = false
     private val pause = HoldTimer(Tokens.PAUSE_HOLD_S)
@@ -111,7 +118,7 @@ class Playing(private val game: Game, private val people: Int, private val level
 
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
-        round = game.start(hand.kit, level, people, System.nanoTime().toInt())
+        round = plan.game.start(hand.kit, plan.level, plan.people, System.nanoTime().toInt(), plan.song)
     }
 
     override fun update(
@@ -123,6 +130,7 @@ class Playing(private val game: Game, private val people: Int, private val level
             if (resume.update(dt, hands, RESUME, Tokens.TARGET) || hit(RESUME, Tokens.TARGET)) {
                 hand.kit.sounds.play(Sfx.CHOOSE)
                 paused = false
+                round?.resume()
             }
             if (home.update(dt, hands, HOME, Tokens.TARGET) || hit(HOME, Tokens.TARGET)) {
                 hand.kit.sounds.play(Sfx.CHOOSE)
@@ -133,11 +141,12 @@ class Playing(private val game: Game, private val people: Int, private val level
         if (pause.update(dt, hands, CORNER, CORNER_SIZE) || hit(CORNER, CORNER_SIZE * 1.3f)) {
             hand.kit.sounds.play(Sfx.CHOOSE)
             paused = true
+            round?.pause()
             return
         }
         val playing = round ?: return
-        playing.update(dt, players, fresh)
-        playing.stars?.let { hand.go(Result(game, people, level, it)) }
+        playing.update(dt, players, fresh, timeNs)
+        playing.stars?.let { hand.go(Result(plan, it)) }
     }
 
     override fun draw(hand: Stagehand, players: List<Player>) {

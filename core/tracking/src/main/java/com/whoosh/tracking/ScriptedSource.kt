@@ -2,6 +2,7 @@ package com.whoosh.tracking
 
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import com.whoosh.game.Body
 import com.whoosh.game.Joint
 import com.whoosh.game.Point
@@ -23,7 +24,7 @@ class ScriptedSource(private val people: Int) : TrackingSource {
         val framing = Framing.widest(4f / 3)
         handler.post(object : Runnable {
             override fun run() {
-                val now = System.nanoTime()
+                val now = SystemClock.elapsedRealtimeNanos()
                 val dt = if (lastNs == 0L) 0f else (now - lastNs) / 1e9f
                 lastNs = now
                 val bodies = List(people) { body(it, now / 1e9) }

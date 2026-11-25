@@ -1,5 +1,8 @@
 package com.whoosh.ui
 
+import com.whoosh.audio.Song
+import com.whoosh.audio.SongDeck
+import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
 import com.whoosh.game.Level
 import com.whoosh.game.Player
@@ -17,6 +20,10 @@ class Kit(
     val paint: PaintMask,
     val sounds: Sounds,
     val words: List<String>,
+    val shelf: SongShelf,
+    val deck: SongDeck,
+    /** Seconds from a beat leaving the phone until a player's answer is in a picture. */
+    val delayS: () -> Float,
 ) {
     /** Lettering in the look's usual colours. */
     fun say(text: String, at: Vec2, height: Float, fill: Int = Tokens.PAPER, align: Float = 0.5f) =
@@ -30,7 +37,10 @@ interface Game {
 
     fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float)
 
-    fun start(kit: Kit, level: Level, people: Int, seed: Int): GameRound
+    /** Whether a song is chosen before a round. */
+    val needsSong: Boolean get() = false
+
+    fun start(kit: Kit, level: Level, people: Int, seed: Int, song: Song?): GameRound
 
     /** Gives back GL memory. */
     fun release()
@@ -44,10 +54,14 @@ interface GameRound {
     /** Null while playing. */
     val stars: Int?
 
-    /** [fresh] says whether [players] come from a new camera picture. */
-    fun update(dt: Float, players: List<Player>, fresh: Boolean)
+    /** [fresh] says whether [players] come from a new camera picture, taken at [timeNs] since boot. */
+    fun update(dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long)
 
     fun draw(players: List<Player>)
+
+    fun pause() = Unit
+
+    fun resume() = Unit
 
     fun release()
 }

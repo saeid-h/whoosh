@@ -1,5 +1,6 @@
 package com.whoosh.fruit
 
+import com.whoosh.audio.Song
 import com.whoosh.game.Level
 import com.whoosh.game.Vec2
 import com.whoosh.render.Packed
@@ -40,7 +41,7 @@ class FruitGame : Game {
         kit.toon.end()
     }
 
-    override fun start(kit: Kit, level: Level, people: Int, seed: Int): GameRound =
+    override fun start(kit: Kit, level: Level, people: Int, seed: Int, song: Song?): GameRound =
         FruitScene(this, kit, FruitRound(level, people, Random(seed)), people, seed)
 
     override fun release() {

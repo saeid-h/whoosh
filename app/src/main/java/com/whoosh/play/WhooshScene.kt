@@ -4,6 +4,8 @@ import android.graphics.Typeface
 import android.opengl.GLES30
 import android.util.Log
 import com.whoosh.audio.Mood
+import com.whoosh.audio.SongDeck
+import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
 import com.whoosh.game.Player
 import com.whoosh.game.Vec2
@@ -73,6 +75,9 @@ class WhooshScene(
     private val title: (Int) -> String,
     private val words: List<String>,
     private val sounds: Sounds,
+    private val shelf: SongShelf,
+    private val deck: SongDeck,
+    private val delayS: () -> Float,
     private val stats: () -> String,
     internal val onPeople: (Int) -> Unit,
     internal val onFrame: () -> Unit,
@@ -126,7 +131,7 @@ class WhooshScene(
     override fun create(egl: Egl) {
         textures = PictureTextures(egl.display)
         val painter = Painter()
-        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, words)
+        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, words, shelf, deck, delayS)
         comic = ComicPass(textures)
         gear = LionGear()
         hand = Stagehand(kit, games, title, this)

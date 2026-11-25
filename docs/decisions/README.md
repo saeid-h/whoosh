@@ -11,6 +11,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0004](0004-offline-and-content-rules.md) | Fully offline; original content; music approved track by track | accepted |
 | [0005](0005-one-tracker-per-player.md) | Camera2, and one single-person tracker per player | accepted |
 | [0006](0006-tv-picture-and-heat.md) | Own picture on the TV, and tracking paced by need and heat | accepted |
+| [0007](0007-beat-judging-and-songs.md) | Beats found on the phone; hits judged by when the player moved | accepted |
 
 Number the next file `NNNN-short-title.md` and add its row here in the same change.
 
