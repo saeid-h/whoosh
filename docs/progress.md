@@ -3,6 +3,16 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-25: `feat/m5-dance` (milestone 5)
+
+- Colour Groove: warm-up, copying, dancing along, finale; two players lead in turn. A button to connect a TV.
+- Left open: a real dancer, two people, the TV, the five new voice lines, the Persian wording, a play-test.
+
+## 2026-11-25: `fix/fruit-delay` (milestone 2)
+
+- Fruit flies slower and is easier to hit on a late TV; ink is unchanged.
+- Left open: a TV; the delay is not measured on any.
+
 ## 2026-11-25: `feat/hero-extras` (milestone 4)
 
 - Drum shared by two players, a trail and a call for each hero, a cape for a single player, own songs tested

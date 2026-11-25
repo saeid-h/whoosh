@@ -12,6 +12,7 @@ are the controllers.
 | --- | --- | --- |
 | Juice Storm (working title) | Slash flying fruit; its juice paints a black-and-white comic world back to colour | playable, not yet play-tested |
 | Boom Beat (working title) | Hit drums that pop up around you on the beat of a bundled song or your own | playable, not yet play-tested |
+| Colour Groove (working title) | Copy the hero's dance moves, dance along and dance freely | playable, not yet play-tested |
 
 Every game has a Kid level that never fails and a Hero level with hearts. Nothing is streamed, there
 are no ads or purchases, and the app asks for the camera only.
