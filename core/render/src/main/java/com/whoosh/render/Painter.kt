@@ -23,6 +23,9 @@ class Painter {
     private var texture = 0
     private var count = 0
 
+    /** 1 draws in black and white, for pictures that are not coloured in yet. */
+    var grey = 0f
+
     init {
         glGenBuffers(1, buffers, 0)
         glGenVertexArrays(1, buffers, 1)
@@ -171,11 +174,21 @@ class Painter {
         floats[at + 1] = y
         floats[at + 2] = u
         floats[at + 3] = v
+        val shown = if (grey > 0f) greyed(colour) else colour
         // The colour's four bytes travel as one float: red first in memory, as GL reads them.
         floats[at + 4] = Float.fromBits(
-            (colour and 0xFF00FF00.toInt()) or ((colour and 0xFF) shl 16) or ((colour shr 16) and 0xFF)
+            (shown and 0xFF00FF00.toInt()) or ((shown and 0xFF) shl 16) or ((shown shr 16) and 0xFF)
         )
         count++
+    }
+
+    private fun greyed(colour: Int): Int {
+        val r = (colour shr 16) and 0xFF
+        val g = (colour shr 8) and 0xFF
+        val b = colour and 0xFF
+        val y = (r * 3 + g * 6 + b) / 10
+        fun to(v: Int) = (v + (y - v) * grey).toInt()
+        return (colour and 0xFF000000.toInt()) or (to(r) shl 16) or (to(g) shl 8) or to(b)
     }
 
     private companion object {

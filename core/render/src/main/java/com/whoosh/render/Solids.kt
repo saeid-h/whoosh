@@ -31,8 +31,8 @@ object Solids {
             val v = (d cross side.unit()) * STEP
             val a = shape((d + u).unit()) - shape((d - u).unit())
             val b = shape((d + v).unit()) - shape((d - v).unit())
-            val n = (a cross b).unit()
-            return if ((n dot shape(d)) < 0f) n * -1f else n
+            // Outward as long as the shape does not mirror; a solid need not surround the origin.
+            return (a cross b).unit()
         }
         fun vertex(d: Vec3) = Vertex(shape(d), normal(d), paint(d))
         val out = ArrayList<Vertex>()
