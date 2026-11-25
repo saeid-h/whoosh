@@ -16,8 +16,22 @@ data class Rules(
     val inkChance: Float,
     val hearts: Int,
     val minStars: Int,
+    /** What a late TV changes for fruit. Ink keeps [flight] and [hitSize], or it would cost more hearts. */
+    val fruitFlight: Float = flight,
+    val fruitHit: Float = hitSize,
 ) {
+    /**
+     * A player on a late TV answers where the fruit was. Slower fruit and a wider hit give back what the
+     * delay takes; the phone's own delay is what the numbers below were made for.
+     */
+    fun forDelay(delayS: Float): Rules {
+        val late = (delayS - PHONE_DELAY_S).coerceIn(0f, MOST_LATE_S)
+        return copy(fruitFlight = flight + 2 * late, fruitHit = hitSize * (1 + late))
+    }
+
     companion object {
+        const val PHONE_DELAY_S = 0.12f
+        const val MOST_LATE_S = 0.3f
         const val WAVES_S = 60f
         const val FINALE_S = 15f
         const val GIANT_HITS = 14
