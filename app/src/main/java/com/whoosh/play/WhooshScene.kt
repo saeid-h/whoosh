@@ -145,11 +145,14 @@ class WhooshScene(
     override fun create(egl: Egl) {
         textures = PictureTextures(egl.display)
         val painter = Painter()
-        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck, progress::hero, delayS)
-        comic = ComicPass(textures)
         gear = HeroGear()
-        capes = Capes()
         val figure = HeroFigure(gear)
+        val kit = Kit(
+            painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck,
+            progress::hero, figure, delayS,
+        )
+        comic = ComicPass(textures)
+        capes = Capes()
         hand = Stagehand(kit, games, title, progress, figure, Comic(figure, comicWords), this)
         next = first()
     }

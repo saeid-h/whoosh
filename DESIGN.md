@@ -87,16 +87,17 @@ picture of what to do (step back, come closer, more light, turn the phone).
 
 | Screen | Notes |
 | --- | --- |
-| Hub | One large picture card per game |
+| Hub | One large picture card per game, beside the player in two columns |
 | One or two | Two silhouettes; two players asks to turn the phone around |
 | Step in | A ring on the floor per player; locks when the upper body is seen and still |
 | Hero pick | Each player's 3D hero copies their moves |
 | Countdown, round, stars | No loading screens between them |
+| Dance turns | Eyes mean watch, a dancer means you; four dots count the beats; an arrow points at whoever dances |
 | Comic panel | The panel fills with the colours just won |
 
 ## Parent panel
 
-On the phone, by touch, in plain Material 3: volumes, music choice, language, levels, TV test, songs
+On the phone, by touch, in plain Material 3: volumes, music choice, language, levels, connecting a TV, TV test, songs
 from the phone, credits, delete recordings. Dim while a game runs on the TV.
 
 ## Motion and safety

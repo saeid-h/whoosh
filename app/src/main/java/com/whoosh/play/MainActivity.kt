@@ -2,6 +2,7 @@ package com.whoosh.play
 
 import android.Manifest
 import android.app.LocaleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -11,6 +12,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.LocaleList
 import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -29,6 +33,7 @@ import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
 import com.whoosh.audio.Voice
 import com.whoosh.beat.BeatGame
+import com.whoosh.dance.DanceGame
 import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
 import com.whoosh.game.Level
@@ -131,6 +136,7 @@ class MainActivity : ComponentActivity() {
                 PanelActions(
                     onTap = scene::tap,
                     onHub = { scene.request(Hub()) },
+                    onConnectTv = ::connectTv,
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onMusic = ::toggleMusic,
                     onLanguage = ::switchLanguage,
@@ -203,6 +209,24 @@ class MainActivity : ComponentActivity() {
             LocaleList.forLanguageTags(if (persian) "en" else "fa")
     }
 
+    /**
+     * Only the system may connect a TV, so the parent does it on the system's own screen. On a Samsung phone
+     * Android's standard screen finds Google Cast only, so Smart View comes first.
+     */
+    private fun connectTv() {
+        val smartView = Intent(Intent.ACTION_VIEW, "applink://com.samsung.android.smartmirroring/launchActivity".toUri())
+        for (screen in listOf(smartView, Intent(Settings.ACTION_CAST_SETTINGS))) {
+            try {
+                return startActivity(screen)
+            } catch (e: ActivityNotFoundException) {
+                Log.i("Whoosh.Tv", "not on this phone: $screen")
+            } catch (e: SecurityException) {
+                Log.w("Whoosh.Tv", "not for other apps: $screen", e)
+            }
+        }
+        problem = getString(R.string.no_tv_screen)
+    }
+
     private fun toggleMusic() {
         musicOn = !musicOn
         music.on = musicOn
@@ -236,6 +260,7 @@ class MainActivity : ComponentActivity() {
             "mirror" -> mirror
             "fruit" -> StepIn(Plan(GAMES[0], people, level))
             "beat" -> StepIn(Plan(GAMES[1], people, level, shelf.songs.first()))
+            "dance" -> StepIn(Plan(GAMES[2], people, level, shelf.songs.first()))
             "hero" -> PickHero(Plan(GAMES[0], people, level))
             "book" -> BookScreen()
             "result" -> Result(Plan(GAMES[0], people, level), intent.getIntExtra("stars", 3).coerceIn(1, 3))
@@ -289,7 +314,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** The family. A new game is one module and one line here. */
-private val GAMES: List<Game> = listOf(FruitGame(), BeatGame())
+private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame())
 
 private const val MUSIC = "music"
 private const val DELAY = "delay:"

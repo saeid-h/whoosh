@@ -151,22 +151,24 @@ class Hub : Menu() {
     }
 
     override fun items(hand: Stagehand): List<Item> {
-        val games = hand.games
-        val book = Item(Vec2(0f, 0.36f), 0.085f, { h, at ->
-            disc(h, at, 0.085f, Tokens.PAINT[2])
+        val book = Item(Vec2(0.38f, 0.22f), 0.11f, { h, at ->
+            disc(h, at, 0.11f, Tokens.PAINT[2])
             for (side in listOf(-1f, 1f)) {
-                h.kit.painter.rect(at.x + (if (side < 0) -0.056f else 0.004f), at.y - 0.042f, 0.052f, 0.08f, Tokens.INK)
-                h.kit.painter.rect(at.x + (if (side < 0) -0.051f else 0.009f), at.y - 0.037f, 0.042f, 0.07f, Tokens.PAPER)
+                h.kit.painter.rect(at.x + (if (side < 0) -0.074f else 0.003f), at.y - 0.055f, 0.071f, 0.11f, Tokens.INK)
+                h.kit.painter.rect(at.x + (if (side < 0) -0.068f else 0.009f), at.y - 0.049f, 0.059f, 0.098f, Tokens.PAPER)
             }
         }) { it.go(BookScreen()) }
-        return games.mapIndexed { i, game ->
-            // A single card stands beside the player, so that it does not hide them.
-            val x = if (games.size == 1) 0.38f else (i - (games.size - 1) / 2f) * 0.6f
-            Item(Vec2(x, 0f), 0.19f, { h, at ->
-                game.drawCard(h.kit, at, 0.19f, h.now)
-                h.kit.say(h.title(game.title), at + Vec2(0f, 0.25f), 0.11f)
+        // Beside the player, two by two: in one row the outer cards would be out of a child's reach.
+        return hand.games.mapIndexed { i, game ->
+            Item(Vec2(if (i % 2 == 0) -0.38f else 0.38f, if (i < 2) -0.18f else 0.22f), CARD, { h, at ->
+                game.drawCard(h.kit, at, CARD, h.now)
+                h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.05f), 0.08f)
             }) { it.go(HowMany(Plan(game))) }
         } + book
+    }
+
+    private companion object {
+        const val CARD = 0.14f
     }
 }
 

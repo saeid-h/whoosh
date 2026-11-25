@@ -26,6 +26,7 @@ class Kit(
     val deck: SongDeck,
     /** The hero of the player in a slot. */
     val hero: (Int) -> Hero,
+    val figure: HeroFigure,
     /** Seconds from a beat leaving the phone until a player's answer is in a picture. */
     val delayS: () -> Float,
 ) {

@@ -40,6 +40,11 @@ The Persian is a draft by a machine: change the words as you like, only the file
 | `giant` | A giant melon! Hit it! | یه هندونهٔ غول! بزنش! |
 | `kasplash` | Ka-splash! | شِلِپ! |
 | `boom` | Boom! | بوم! |
+| `dance` | Dance! | برقص! |
+| `watch_me` | Watch me! | منو ببین! |
+| `your_turn` | Your turn! | نوبت توئه! |
+| `together` | All together! | همه با هم! |
+| `you_lead` | Show us a move! | یه حرکت نشون بده! |
 | `star_1` | A star for you! | یه ستاره برای تو! |
 | `star_2` | Two stars! | دو تا ستاره! |
 | `star_3` | Three stars! You are a hero! | سه تا ستاره! تو قهرمانی! |

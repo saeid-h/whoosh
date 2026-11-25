@@ -1,8 +1,8 @@
 package com.whoosh.beat
 
-import android.os.SystemClock
 import com.whoosh.audio.BeatMap
 import com.whoosh.audio.Line
+import com.whoosh.audio.Part
 import com.whoosh.audio.Sfx
 import com.whoosh.audio.Song
 import com.whoosh.game.Level
@@ -15,6 +15,7 @@ import com.whoosh.ui.GameRound
 import com.whoosh.ui.HeroHands
 import com.whoosh.ui.Hud
 import com.whoosh.ui.Kit
+import com.whoosh.ui.SongRun
 import com.whoosh.ui.Tokens
 import com.whoosh.ui.burst
 import com.whoosh.ui.hand
@@ -29,9 +30,9 @@ import kotlin.random.Random
 /** Shows a [BeatRound] along its song. */
 internal class BeatScene(
     private val kit: Kit,
-    private val song: Song,
+    song: Song,
     private val map: BeatMap,
-    private val part: Part,
+    part: Part,
     private val round: BeatRound,
     level: Level,
     seed: Int,
@@ -42,6 +43,7 @@ internal class BeatScene(
 
     private class Shout(val text: String, val at: Vec2, val size: Float, var age: Float = 0f)
 
+    private val run = SongRun(kit, song, part)
     private val random = Random(seed + 1)
     private val hud = Hud(kit, BeatRound.STARS)
     private val lead = if (level == Level.KID) 1.9f else 1.3f
@@ -50,66 +52,31 @@ internal class BeatScene(
     private val shouts = mutableListOf<Shout>()
     private val hands = HeroHands(kit, ribbonS = 0.16f, calls = false)
     private var clock = 0f
-    private var songTime = part.from
     private var shown = 0f
     private var perfect = 0
     private var met = Float.NaN
-    private var silent = 0f
-    private var heard = false
-    private var paused = false
     private var won: Int? = null
     private var endedAt = Float.NaN
-
-    init {
-        kit.deck.start(song, part.from)
-    }
 
     override val colour: Float get() = shown
     override val stars: Int? get() = won.takeIf { clock - endedAt > END_S }
 
     override fun update(dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long) {
         clock += dt
-        val now = System.nanoTime()
-        val playing = kit.deck.at(now)
-        if (playing != null) {
-            songTime = playing
-            heard = true
-            silent = 0f
-        } else if (heard && !paused) {
-            // The song ran out, or another app took the sound: the round must still end.
-            silent += dt
-        }
+        run.update(dt)
         if (fresh) {
             hands.follow(players, clock)
-            judge(players, timeNs, now)
+            run.heardAt(timeNs)?.let { then -> round.update(then, players).forEach { happen(it, players) } }
         }
         shown += (round.colour - shown) * min(1f, dt * 3f)
         animate(dt)
     }
 
-    private fun judge(players: List<Player>, timeNs: Long, now: Long) {
-        // Pictures are stamped by the clock that counts sleep; the song by the one that does not.
-        val seenAt = timeNs - (SystemClock.elapsedRealtimeNanos() - now)
-        val then = when {
-            silent > SILENT_S -> part.to + 1f
-            else -> kit.deck.at(seenAt) ?: return
-        }
-        round.update(then - kit.delayS(), players).forEach { happen(it, players) }
-    }
+    override fun pause() = run.pause()
 
-    override fun pause() {
-        paused = true
-        kit.deck.pause()
-    }
+    override fun resume() = run.resume()
 
-    override fun resume() {
-        paused = false
-        kit.deck.resume()
-    }
-
-    override fun release() {
-        kit.deck.stop()
-    }
+    override fun release() = run.stop()
 
     private fun happen(event: BeatEvent, players: List<Player>) {
         when (event) {
@@ -119,7 +86,7 @@ internal class BeatScene(
             is BeatEvent.Over -> {
                 won = event.stars
                 endedAt = clock
-                kit.deck.stop()
+                run.stop()
                 kit.sounds.play(Sfx.SUPER)
             }
         }
@@ -203,13 +170,12 @@ internal class BeatScene(
             kit.painter.burst(s.at, size, Tokens.GOOD, turn = 0.2f)
             kit.say(s.text, s.at, size * 0.72f)
         }
-        val left = ((part.to - songTime) / (part.to - part.from)).coerceIn(0f, 1f)
-        hud.draw(round.score, round.colour, shown, left, round.hearts)
+        hud.draw(round.score, round.colour, shown, run.left, round.hearts)
     }
 
     /** The ring closes on the pad exactly on the beat. */
     private fun drawPad(note: Note, players: List<Player>) {
-        val until = note.time - songTime
+        val until = note.time - run.time
         if (until > lead) return
         val (at, size) = round.target(note, players) ?: return
         val come = pop(lead - until, 0.2f)
@@ -254,8 +220,8 @@ internal class BeatScene(
 
     /** Blot's helpers at the front, bouncing to the beat. */
     private fun drawCrowd() {
-        val next = map.beats.indexOfFirst { it > songTime }
-        val phase = if (next <= 0) 0f else (songTime - map.beats[next - 1]) / (map.beats[next] - map.beats[next - 1])
+        val next = map.beats.indexOfFirst { it > run.time }
+        val phase = if (next <= 0) 0f else (run.time - map.beats[next - 1]) / (map.beats[next] - map.beats[next - 1])
         val hop = abs(sin(phase * PI.toFloat()))
         for (i in 0 until CROWD) {
             val x = (i + 0.5f) * Stage.WIDTH / CROWD
@@ -283,7 +249,6 @@ internal class BeatScene(
         const val END_S = 1.6f
         const val SHOUT_S = 0.8f
         const val STREAK = 6
-        const val SILENT_S = 2f
         const val CROWD = 15
         const val HALF = 24
     }

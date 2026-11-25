@@ -30,6 +30,8 @@
   <string name="credits_text">موسیقی از Kevin MacLeod (incompetech.com):\n%1$s\nبا مجوز Creative Commons: By Attribution 4.0\nhttp://creativecommons.org/licenses/by/4.0/\nبا بلندی یکسان دوباره کدگذاری شده است.\n\nقلم‌ها: Bangers و Lalezar با مجوز SIL Open Font License 1.1.\nردیابی بدن: MediaPipe از Google با مجوز Apache 2.0.\n\nبقیه، از جمله «رنگ شادی»، برای ووش ساخته شده است.</string>
   <string name="parent">والدین</string>
   <string name="on_tv">در حال پخش روی %1$s</string>
+  <string name="connect_tv">اتصال تلویزیون</string>
+  <string name="no_tv_screen">تلویزیون را از تنظیمات گوشی وصل کنید.</string>
   <string name="allow_camera">اجازهٔ دوربین</string>
   <string name="one_player">یک بازیکن</string>
   <string name="two_players">دو بازیکن (گوشی را برگردانید)</string>
