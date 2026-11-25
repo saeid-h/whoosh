@@ -19,8 +19,10 @@ at 0 for 15 minutes.
 
 ## Consequences
 
-- Starting hot with the TV connected, 15 minutes at 30 a second held 60 fps drawing while the battery
-  cooled from 39.0 C. The phone stayed at level 2 but did not get worse.
+- Starting hot with the TV connected, 14 minutes at 30 a second held 60 fps drawing while the battery
+  cooled from 39.0 to 38.3 C. The phone stayed at level 2 but did not get worse. The run was meant to
+  be 15 minutes; the app left the foreground without a crash and the TV was gone. The cause is not
+  known, and a run from cold with the TV is still to do.
 - 30 a second is exactly the milestone 1 target for one player, with no margin.
 - Not decided yet: the default connection. The delay over Smart View and HDMI is not measured, and
   HDMI has not been tried.
