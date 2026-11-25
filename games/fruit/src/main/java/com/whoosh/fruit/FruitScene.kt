@@ -2,6 +2,7 @@ package com.whoosh.fruit
 
 import com.whoosh.audio.Line
 import com.whoosh.audio.Sfx
+import com.whoosh.game.Hand
 import com.whoosh.game.Player
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
@@ -62,7 +63,8 @@ internal class FruitScene(
     private val drops = mutableListOf<Drop>()
     private val splashes = mutableListOf<Splash>()
     private val shouts = mutableListOf<Shout>()
-    private val hands = HeroHands(kit, ribbonS = 0.22f, calls = true)
+    private val hands = HeroHands(kit, ribbonS = 0.18f, calls = true) { player, hand -> tip(player, hand) }
+    private val wet = IntArray(people) { Tokens.GOOD }
     private var slowFor = 0f
     private var giantShake = 0f
     private var clock = 0f
@@ -142,6 +144,7 @@ internal class FruitScene(
     private fun cut(event: Happening.Cut) {
         val what = event.what
         val look = checkNotNull(Looks.of(what.kind))
+        wet[event.slot] = look.juice
         spins.remove(what.id)?.let { halve(what, look, it, event.way) }
         splash(what.at, what.radius * 2.6f, look.juice)
         spray(what.at, event.way, look.juice, 14, what.radius)
@@ -317,9 +320,13 @@ internal class FruitScene(
         for (player in players) for (hand in player.hands) {
             val width = width(player)
             if (strong(player)) kit.painter.burst(hand.at, width * 1.5f, Tokens.GOOD, 9, clock * 3f)
-            kit.painter.hand(hand.side, hand.at, width * 0.85f)
+            val wide = player.body.scale * SWORD * if (strong(player)) 1.35f else 1f
+            kit.painter.sword(kit.hero(player.slot), hand.at, tip(player, hand), wide, wet[player.slot], clock)
+            kit.painter.hand(hand.side, hand.at, width * 0.6f)
         }
     }
+
+    private fun tip(player: Player, hand: Hand) = Blade.tip(player, hand, round.superHands(player.slot))
 
     private fun drawShouts() {
         for (s in shouts) {
@@ -330,6 +337,8 @@ internal class FruitScene(
     }
 
     private companion object {
+        /** In shoulder widths. */
+        const val SWORD = 0.30f
         const val SLOW = 0.35f
         const val SLOW_S = 0.25f
         const val END_S = 2f

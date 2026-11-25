@@ -68,6 +68,10 @@ stay apart in silhouette: pointed mane, round ruff with tufts, square helmet wit
 | Robot | square pixels | beeps |
 | Triceratops | footprints | low horn |
 
+In Juice Storm each hand holds the hero's toy sword: gold with a mane, a feather, a stick of square lights, a
+horn. Short, thick, round and wet with juice; never a knife or anything that looks real. It cuts fruit as
+well, but only the hand meets ink.
+
 The ribbon and the mark on a hand say left or right and are the same for every hero. A call is quiet and
 short; in the beat game it comes only with a boom. One player also wears a cape in the hero's suit colour,
 always behind them; it comes off when the phone is hot.
@@ -111,5 +115,5 @@ from the phone, credits, delete recordings. Dim while a game runs on the TV.
 
 The owner's rules: no political content in music, art or text; no ads, purchases or online features.
 
-Design defaults for a five-year-old, which the owner can change: hero hands glow instead of holding
+Design defaults for a five-year-old, which the owner can change: toy swords of the owner's choosing instead of
 realistic weapons, paint instead of blood, opponents that are silly instead of frightening.

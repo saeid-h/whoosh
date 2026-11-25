@@ -47,6 +47,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
     private val superUntil = FloatArray(people)
     private val events = mutableListOf<Happening>()
     private val inSwing = HashSet<Pair<Int, Side>>()
+    private val tips = HashMap<Pair<Int, Side>, Vec2>()
     private var ids = 0
     private var fruitColour = 0f
     private var giantLeft = Rules.GIANT_HITS * people
@@ -166,13 +167,17 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
 
     private fun swings(players: List<Player>) {
         // A hand that went out of sight has ended its swing.
-        inSwing.retainAll(players.flatMap { p -> p.hands.map { p.slot to it.side } }.toSet())
+        val here = players.flatMap { p -> p.hands.map { p.slot to it.side } }.toSet()
+        inSwing.retainAll(here)
+        tips.keys.retainAll(here)
         for (player in players) for (hand in player.hands) swing(player, hand)
     }
 
     private fun swing(player: Player, hand: Hand) {
         val scale = player.body.scale
         val key = player.slot to hand.side
+        val tip = Blade.tip(player, hand, superHands(player.slot))
+        val tipFrom = tips.put(key, tip) ?: (hand.from + (tip - hand.at))
         if (hand.velocity.length / scale < rules.slashSpeed) {
             inSwing.remove(key)
             return
@@ -180,11 +185,20 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         val reach = scale * Rules.HAND * (if (superHands(player.slot)) Rules.SUPER_REACH else 1f)
         val way = hand.velocity * (1f / hand.velocity.length)
         for (thing in flying.toList()) {
-            val hitSize = if (thing.kind == Kind.INK) rules.hitSize else rules.fruitHit
-            if (apart(thing.at, hand.from, hand.at) > thing.radius * hitSize + reach) continue
+            // Ink only meets the hand: the sword's longer reach would cost hearts.
+            val hit = if (thing.kind == Kind.INK) apart(thing.at, hand.from, hand.at) <= thing.radius * rules.hitSize + reach
+            else apart(thing.at, hand.from, hand.at) <= thing.radius * rules.fruitHit + reach ||
+                bladeMeets(thing, hand, tipFrom, tip, thing.radius * rules.fruitHit + scale * Blade.THICK)
+            if (!hit) continue
             if (thing.kind == Kind.GIANT) hitGiant(thing, hand, way, player.slot, key) else cut(thing, way, player.slot)
         }
         inSwing += key
+    }
+
+    /** Along the sword, point by point, each along its way since the last picture. */
+    private fun bladeMeets(thing: Flying, hand: Hand, tipFrom: Vec2, tip: Vec2, near: Float) = (1..BLADE_POINTS).any {
+        val t = it.toFloat() / BLADE_POINTS
+        apart(thing.at, hand.from + (tipFrom - hand.from) * t, hand.at + (tip - hand.at) * t) <= near
     }
 
     private fun cut(thing: Flying, way: Vec2, slot: Int) {
@@ -275,6 +289,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         const val RECENT = 12
         const val EDGE = 0.04f
         const val GIANT_RADIUS = 0.2f
+        const val BLADE_POINTS = 4
         val FRUIT = listOf(Kind.APPLE, Kind.ORANGE, Kind.LEMON, Kind.KIWI, Kind.WATERMELON)
 
         /** How far [p] is from the line a to b: a fast hand crosses a fruit between two pictures. */

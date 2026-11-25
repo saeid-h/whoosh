@@ -3,6 +3,11 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-25: `feat/hero-swords` (milestone 2)
+
+- A toy sword for each hero in Juice Storm; it cuts fruit beyond the hand, ink only meets the hand.
+- Left open: how it follows a real forearm, two players, the TV, a play-test.
+
 ## 2026-11-25: `feat/m5-dance` (milestone 5)
 
 - Colour Groove: warm-up, copying, dancing along, finale; two players lead in turn. A button to connect a TV.
