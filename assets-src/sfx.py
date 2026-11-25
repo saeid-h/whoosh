@@ -59,6 +59,17 @@ def arpeggio(notes, step, length, gain=0.4):
     return mix(*parts)
 
 
+def rough(part, rate, depth):
+    """A growl: the loudness flutters."""
+    return [v * (1 - depth * (0.5 + 0.5 * math.sin(2 * math.pi * rate * i / RATE))) for i, v in enumerate(part)]
+
+
+def soft(part, seconds):
+    """A slow start and end, like breath."""
+    n = int(RATE * seconds)
+    return [v * min(1.0, i / n, (len(part) - i) / n) for i, v in enumerate(part)]
+
+
 SOUNDS = {
     "swish": noise(0.22, 0.10, 0.55, 16, 0.8, rise=0.05),
     "splat": mix(noise(0.28, 0.55, 0.05, 15, 1.1), tone(0.22, 320, 70, 16, 0.8), at(0.05, noise(0.18, 0.3, 0.1, 22, 0.6))),
@@ -75,6 +86,11 @@ SOUNDS = {
     "cymbal": mix(noise(0.6, 0.95, 0.9, 7, 0.9), *[tone(0.5, f, f, 8, 0.10) for f in (3120, 4370, 5210, 6890)]),
     "boom": mix(tone(0.9, 120, 34, 4.5, 1.2), noise(0.5, 0.5, 0.03, 8, 1.0), noise(0.8, 0.95, 0.8, 5, 0.4)),
     "miss": tone(0.25, 260, 190, 14, 0.25),
+    # Each hero's call. Short, because every swing makes one.
+    "lion": rough(mix(tone(0.42, 170, 95, 5, 0.9, overtones=(1, 0.8, 0.6, 0.45, 0.3)), noise(0.4, 0.12, 0.05, 7, 0.8, rise=0.04)), 31, 0.7),
+    "owl": soft(tone(0.34, 390, 330, 4, 0.9, overtones=(1, 0.12)), 0.06),
+    "robot": mix(*[at(i * 0.06, tone(0.07, f, f, 10, 0.5, overtones=(1, 0, 0.33, 0, 0.2))) for i, f in enumerate((660, 990, 825))]),
+    "triceratops": soft(tone(0.4, 88, 165, 4, 0.9, wobble=0.04, overtones=(1, 0.7, 0.5, 0.2)), 0.04),
 }
 
 

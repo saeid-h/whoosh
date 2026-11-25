@@ -34,6 +34,7 @@ class PickHero(private val plan: Plan, private val slot: Int = 0) : Menu() {
 
     private fun choose(hand: Stagehand, hero: Hero) {
         hand.progress.setHero(slot, hero)
+        hand.kit.sounds.play(hero.call, 0.8f)
         hand.kit.voice.say(Line.valueOf(hero.name), matters = true)
         val next = when {
             slot + 1 < plan.people -> PickHero(plan, slot + 1)

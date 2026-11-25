@@ -21,6 +21,7 @@ import com.whoosh.render.TextPainter
 import com.whoosh.render.Timings
 import com.whoosh.render.ToonPass
 import com.whoosh.tracking.Seen
+import com.whoosh.ui.Capes
 import com.whoosh.ui.Game
 import com.whoosh.ui.Kit
 import com.whoosh.ui.HeroFigure
@@ -100,6 +101,7 @@ class WhooshScene(
     private lateinit var comic: ComicPass
     private lateinit var hand: Stagehand
     private lateinit var gear: HeroGear
+    private lateinit var capes: Capes
 
     private val incoming = AtomicReference<Seen?>()
     private val taps = ConcurrentLinkedQueue<Vec2>()
@@ -143,9 +145,10 @@ class WhooshScene(
     override fun create(egl: Egl) {
         textures = PictureTextures(egl.display)
         val painter = Painter()
-        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck, delayS)
+        val kit = Kit(painter, TextPainter(painter, face), ToonPass(), PaintMask(), sounds, voice, words, shelf, deck, progress::hero, delayS)
         comic = ComicPass(textures)
         gear = HeroGear()
+        capes = Capes()
         val figure = HeroFigure(gear)
         hand = Stagehand(kit, games, title, progress, figure, Comic(figure, comicWords), this)
         next = first()
@@ -176,8 +179,12 @@ class WhooshScene(
             PictureMap.of(picture.rotation, it.left, it.top, it.width, it.height, mirror = true)
         }
         comic.draw(picture, map, width, height, screen?.colour ?: 1f, hand.kit.paint)
+        // Without knowing where exactly the players are, a cape would cover them. Pretend players are drawn
+        // afterwards.
+        val known = if (picture == null) 1 else seen?.cutOuts?.size ?: 0
+        if (players.size <= known) capes.draw(hand.kit, players, step, clock)
         if (seen != null && picture == null) players.forEach { drawFigure(hand.kit.painter, it) }
-        gear.draw(hand.kit, players, progress::hero)
+        gear.draw(hand.kit, players)
         screen?.draw(hand, players)
         if (showStats) hand.kit.say(stats(), Vec2(0.03f, 0.96f), 0.045f, Tokens.PAPER, align = 0f)
         hand.kit.painter.flush()
@@ -195,6 +202,7 @@ class WhooshScene(
         games.forEach { it.release() }
         hand.figure.release()
         gear.release()
+        capes.release()
         textures.release()
     }
 
@@ -212,6 +220,7 @@ class WhooshScene(
         shown?.let { retired.addLast(it) }
         while (retired.size > KEEP) retired.removeFirst().picture?.close()
         shown = seen
+        capes.people(seen.cutOuts)
         return true
     }
 

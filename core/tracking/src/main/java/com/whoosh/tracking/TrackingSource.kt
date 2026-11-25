@@ -1,10 +1,19 @@
 package com.whoosh.tracking
 
 import com.whoosh.game.Tracked
+import com.whoosh.render.CutOut
 import com.whoosh.render.Picture
 
-/** A picture together with the bodies found in it. Whoever receives it closes the picture. */
-class Seen(val picture: Picture?, val framing: Framing, val tracked: Tracked)
+/**
+ * A picture together with the bodies found in it, and where exactly they are when that is asked for.
+ * Whoever receives it closes the picture.
+ */
+class Seen(
+    val picture: Picture?,
+    val framing: Framing,
+    val tracked: Tracked,
+    val cutOuts: List<CutOut> = emptyList(),
+)
 
 /** Where the players come from: the camera, a recording, or a script. */
 interface TrackingSource {

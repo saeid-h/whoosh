@@ -15,14 +15,14 @@ class HeroGear {
     // Made on first use: solids need the drawing thread.
     private val solids = HashMap<Hero, List<Solid>>()
 
-    fun draw(kit: Kit, players: List<Player>, hero: (Int) -> Hero) {
-        for (player in players) drawBadge(kit, player, hero(player.slot))
+    fun draw(kit: Kit, players: List<Player>) {
+        for (player in players) drawBadge(kit, player, kit.hero(player.slot))
         val heads = players.mapNotNull { p -> HeadPose.of(p.body)?.let { p to it } }
         kit.painter.flush()
         kit.toon.begin()
-        for ((player, head) in heads) drawHead(kit, hero(player.slot), head)
+        for ((player, head) in heads) drawHead(kit, kit.hero(player.slot), head)
         kit.toon.end()
-        for ((player, head) in heads) drawBand(kit, head, hero(player.slot).band)
+        for ((player, head) in heads) drawBand(kit, head, kit.hero(player.slot).band)
     }
 
     /** Between `toon.begin` and `toon.end`. */

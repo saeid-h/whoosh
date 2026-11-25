@@ -261,6 +261,7 @@ class MainActivity : ComponentActivity() {
             facing = Facing.entries.firstOrNull {
                 it.name.equals(intent.getStringExtra("facing"), ignoreCase = true)
             },
+            capes = if (intent.hasExtra("capes")) intent.getBooleanExtra("capes", false) else null,
         )
     }
 

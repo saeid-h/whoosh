@@ -11,6 +11,8 @@ class Pace {
     /** Android's thermal status; 2 is where it starts to warn. */
     @Volatile var heat = 0
 
+    val hot: Boolean get() = heat >= HOT
+
     private var alone = 0f
 
     /** [dt] is the time since the last picture that was looked at. */
@@ -22,7 +24,7 @@ class Pace {
     val wanted: Int
         get() = when {
             alone > ALONE_S -> IDLE
-            !lively || heat >= HOT -> HALF
+            !lively || hot -> HALF
             else -> FULL
         }
 

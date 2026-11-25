@@ -12,6 +12,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0005](0005-one-tracker-per-player.md) | Camera2, and one single-person tracker per player | accepted |
 | [0006](0006-tv-picture-and-heat.md) | Own picture on the TV, and tracking paced by need and heat | accepted |
 | [0007](0007-beat-judging-and-songs.md) | Beats found on the phone; hits judged by when the player moved | accepted |
+| [0008](0008-cape-behind-the-player.md) | A cape behind the player, for one player | accepted |
 
 Number the next file `NNNN-short-title.md` and add its row here in the same change.
 

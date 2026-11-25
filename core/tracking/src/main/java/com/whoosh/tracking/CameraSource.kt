@@ -10,6 +10,7 @@ import com.whoosh.game.Body
 import com.whoosh.game.Joint
 import com.whoosh.game.Player
 import com.whoosh.game.Tracked
+import com.whoosh.render.CutOut
 import com.whoosh.render.Egl
 import com.whoosh.render.Picture
 import com.whoosh.render.PictureMap
@@ -23,6 +24,8 @@ data class CameraSetup(
     val facing: Facing,
     val people: Int,
     val displayRotation: Int,
+    /** Also find where exactly the players are, for what is drawn behind them. */
+    val cutOut: Boolean,
 )
 
 /**
@@ -47,6 +50,7 @@ class CameraSource(
     private var lastNs = 0L
     @Volatile private var framing = Framing.widest(ASPECT)
     @Volatile private var reframe = false
+    private var cutOut = setup.cutOut
 
     /**
      * Milliseconds from a picture being ready to its bodies being known, by how many people the model
@@ -74,7 +78,7 @@ class CameraSource(
                 val tex = PictureTextures(gl.display).also { textures = it }
                 seekers = framing.zones(setup.people).map { zone ->
                     val width = (COPY_HEIGHT * zone.width * ASPECT / zone.height).toInt()
-                    Seeker(SmallCopy(width, COPY_HEIGHT, tex), PoseEngine(context))
+                    Seeker(SmallCopy(width, COPY_HEIGHT, tex), PoseEngine(context, cutOut))
                 }
                 feed = CameraFeed(context, handler, ::onPicture, onError).also {
                     it.start(setup.facing, setup.displayRotation)
@@ -120,6 +124,9 @@ class CameraSource(
     private fun handle(picture: Picture) {
         if (seekers.isEmpty()) return picture.close()
         if (lastNs != 0L && !pace.due(picture.timeNs - lastNs)) return picture.close()
+        // Not taken back: a cape that comes and goes would be worse than none.
+        if (pace.hot) cutOut = false
+        for (seeker in seekers) if (seeker.engine.cutOut && !cutOut) seeker.renew(PoseEngine(context))
         val began = SystemClock.elapsedRealtimeNanos()
         val view = framing
         val bodies = find(picture, view)
@@ -135,7 +142,7 @@ class CameraSource(
             reframe = false
             framing = frame(players, view)
         }
-        onSeen(Seen(picture, view, Tracked(picture.timeNs, players)))
+        onSeen(Seen(picture, view, Tracked(picture.timeNs, players), cutOuts(view)))
     }
 
     /** One small copy and one search per player; the searches run side by side. */
@@ -150,9 +157,9 @@ class CameraSource(
             )
         }
         fun search(i: Int): Body? {
-            val (copy, engine) = seekers[i]
+            val copy = seekers[i].copy
             val zone = zones[i]
-            return engine.find(copy.pixels, copy.width, copy.height, picture.timeNs) { x, y ->
+            return seekers[i].engine.find(copy.pixels, copy.width, copy.height, picture.timeNs) { x, y ->
                 view.toStage(zone.left + x * zone.width, zone.top + y * zone.height)
             }
         }
@@ -161,7 +168,25 @@ class CameraSource(
         return listOfNotNull(first, second?.get())
     }
 
-    private data class Seeker(val copy: SmallCopy, val engine: PoseEngine)
+    private fun cutOuts(view: Framing): List<CutOut> =
+        seekers.zip(view.zones(setup.people)).mapNotNull { (seeker, zone) ->
+            val mask = seeker.engine.mask ?: return@mapNotNull null
+            CutOut(
+                seeker.copy.width, seeker.copy.height, mask,
+                view.toStage(zone.left, zone.top),
+                view.toStage(zone.left + zone.width, zone.top + zone.height),
+            )
+        }
+
+    private class Seeker(val copy: SmallCopy, engine: PoseEngine) {
+        var engine = engine
+            private set
+
+        fun renew(next: PoseEngine) {
+            engine.close()
+            engine = next
+        }
+    }
 
     private fun frame(players: List<Player>, view: Framing): Framing {
         fun cameraY(stageY: Float) = view.top + stageY * view.height

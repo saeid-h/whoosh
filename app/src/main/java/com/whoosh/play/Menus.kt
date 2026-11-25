@@ -6,7 +6,6 @@ import com.whoosh.audio.Sfx
 import com.whoosh.audio.Song
 import com.whoosh.game.Level
 import com.whoosh.game.Player
-import com.whoosh.game.Side
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
 import com.whoosh.render.Painter
@@ -14,22 +13,13 @@ import com.whoosh.ui.Game
 import com.whoosh.ui.HoldTimer
 import com.whoosh.ui.Tokens
 import com.whoosh.ui.burst
+import com.whoosh.ui.hand
 import com.whoosh.ui.heart
 import com.whoosh.ui.pop
 import com.whoosh.ui.star
 
-fun drawHand(painter: Painter, side: Side, at: Vec2, width: Float) {
-    if (side == Side.LEFT) {
-        painter.disc(at, width, Tokens.INK)
-        painter.disc(at, width * 0.72f, Tokens.LEFT)
-    } else {
-        painter.diamond(at, width * 1.3f, Tokens.INK)
-        painter.diamond(at, width * 0.95f, Tokens.RIGHT)
-    }
-}
-
 fun drawHands(painter: Painter, players: List<Player>) {
-    for (p in players) for (h in p.hands) drawHand(painter, h.side, h.at, p.body.scale * 0.2f)
+    for (p in players) for (h in p.hands) painter.hand(h.side, h.at, p.body.scale * 0.2f)
 }
 
 /** A choice among pictures, by holding a hand on one or by touching the phone. */

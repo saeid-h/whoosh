@@ -15,7 +15,7 @@ camera 1920x1440 at 60 fps, one stream, frames with sensor timestamps
 60 Hz game step <- newest skeleton + the exact picture it came from -> GL passes -> TV or phone
 ```
 
-Each picture is drawn with the skeleton that was computed from it. A hit therefore happens where the
+Each picture is drawn with the skeleton, and for one player the cut-out, that was computed from it. A hit therefore happens where the
 player sees their hand, whatever the total delay to the TV is.
 
 ## Roles
@@ -43,7 +43,7 @@ player sees their hand, whatever the total delay to the TV is.
 | `core:render` | GL stage, comic camera look, meshes, paint, particles, text |
 | `core:audio` | Background music, effects, the family's voice, beat tracking, songs from the phone and the clock they play by |
 | `core:game-api` | Plain Kotlin contract between games and the app; levels and stars |
-| `core:ui` | Heroes and what they wear, the drawing contract of a game (`Game`, `GameRound`, `Kit`), hold-to-choose, ribbons, comic shapes, tokens |
+| `core:ui` | Heroes, what they wear and what their hands leave behind, the drawing contract of a game (`Game`, `GameRound`, `Kit`), hold-to-choose, ribbons, comic shapes, tokens |
 | `games:*` | One game each |
 
 Design decisions behind this structure are recorded in [`decisions/`](decisions/README.md).
