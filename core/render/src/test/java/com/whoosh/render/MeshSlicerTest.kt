@@ -37,6 +37,13 @@ class MeshSlicerTest {
     }
 
     @Test
+    fun aRingIsClosedAndFacesOutwards() {
+        val ring = Solids.ring(out = { 1f }, thick = { 0.2f }, depth = 0.2f, paint = { _, _ -> -1 })
+        assertEquals(0, openEdges(ring))
+        assertEquals(2 * PI * PI * 0.04, ring.volume.toDouble(), 0.06)
+    }
+
+    @Test
     fun halvesAreClosedAndLoseNothing() {
         val random = Random(7)
         for (solid in listOf(ball, banana)) repeat(40) {

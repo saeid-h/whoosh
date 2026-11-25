@@ -47,5 +47,40 @@ object Solids {
         return Mesh(out)
     }
 
+    /**
+     * A ring facing the viewer (+z). [thick] gives its half thickness at an angle, [out] how far from
+     * the centre its core runs.
+     */
+    fun ring(
+        around: Int = 72,
+        across: Int = 10,
+        out: (Float) -> Float,
+        thick: (Float) -> Float,
+        depth: Float,
+        paint: (angle: Float, edge: Float) -> Int,
+    ): Mesh {
+        fun at(i: Int, j: Int): Vec3 {
+            val a = ((i % around) * 2 * PI / around).toFloat()
+            val b = ((j % across) * 2 * PI / across).toFloat()
+            val r = out(a) + thick(a) * cos(b)
+            return Vec3(r * cos(a), r * sin(a), depth * sin(b))
+        }
+        fun vertex(i: Int, j: Int): Vertex {
+            val a = ((i % around) * 2 * PI / around).toFloat()
+            val b = ((j % across) * 2 * PI / across).toFloat()
+            val normal = Vec3(cos(a) * cos(b), sin(a) * cos(b), sin(b) * 1.4f).unit()
+            return Vertex(at(i, j), normal, paint(a, cos(b)))
+        }
+        val mesh = ArrayList<Vertex>()
+        for (i in 0 until around) for (j in 0 until across) {
+            val a = vertex(i, j)
+            val b = vertex(i + 1, j)
+            val c = vertex(i + 1, j + 1)
+            val d = vertex(i, j + 1)
+            mesh += listOf(a, b, c, a, c, d)
+        }
+        return Mesh(mesh)
+    }
+
     private const val STEP = 0.02f
 }
