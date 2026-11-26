@@ -6,7 +6,7 @@ import android.media.SoundPool
 
 enum class Sfx {
     SWISH, SPLAT, COMBO, INK, SUPER, THUD, KASPLASH, TICK, GO, CHOOSE, STAR, MISS, DRUM, CYMBAL, BOOM,
-    LION, OWL, ROBOT, TRICERATOPS,
+    LION, OWL, ROBOT, TRICERATOPS, POP, BOING,
 }
 
 /** Short sounds, over whatever music is playing. Takes no audio focus, so Spotify keeps playing. */

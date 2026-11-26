@@ -110,13 +110,19 @@ abstract class Menu : Screen {
         placed = true
         val wide = items.maxOf { kotlin.math.abs(it.offset.x) + it.radius } + 0.05f
         val low = items.maxOf { it.offset.y + it.radius } + 0.1f
+        val high = maxOf(0.36f, -items.minOf { it.offset.y - it.radius } + EDGE)
         middle = Vec2(
             body.shoulders.x.coerceIn(wide.coerceAtMost(Stage.WIDTH / 2), (Stage.WIDTH - wide).coerceAtLeast(Stage.WIDTH / 2)),
-            (body.shoulders.y - 0.08f).coerceIn(0.36f, (1f - low).coerceAtLeast(0.36f)),
+            (body.shoulders.y - 0.08f).coerceIn(high, (1f - low).coerceAtLeast(high)),
         )
     }
 
     private fun at(item: Item) = middle + item.offset
+
+    private companion object {
+        /** DESIGN.md: the outer 5 % of the picture holds nothing that matters. */
+        const val EDGE = 0.05f
+    }
 
     protected fun disc(hand: Stagehand, at: Vec2, radius: Float, colour: Int) {
         hand.kit.painter.disc(at, radius + 0.012f, Tokens.INK)
@@ -151,11 +157,13 @@ class Hub : Menu() {
     }
 
     override fun items(hand: Stagehand): List<Item> {
-        val book = Item(Vec2(0.38f, 0.22f), 0.11f, { h, at ->
-            disc(h, at, 0.11f, Tokens.PAINT[2])
+        // Above the head, for a raised hand: the four cards take the places beside the player.
+        val book = Item(Vec2(0f, -0.33f), BOOK, { h, at ->
+            disc(h, at, BOOK, Tokens.PAINT[2])
+            val k = BOOK / 0.11f
             for (side in listOf(-1f, 1f)) {
-                h.kit.painter.rect(at.x + (if (side < 0) -0.074f else 0.003f), at.y - 0.055f, 0.071f, 0.11f, Tokens.INK)
-                h.kit.painter.rect(at.x + (if (side < 0) -0.068f else 0.009f), at.y - 0.049f, 0.059f, 0.098f, Tokens.PAPER)
+                h.kit.painter.rect(at.x + (if (side < 0) -0.074f else 0.003f) * k, at.y - 0.055f * k, 0.071f * k, 0.11f * k, Tokens.INK)
+                h.kit.painter.rect(at.x + (if (side < 0) -0.068f else 0.009f) * k, at.y - 0.049f * k, 0.059f * k, 0.098f * k, Tokens.PAPER)
             }
         }) { it.go(BookScreen()) }
         // Beside the player, two by two: in one row the outer cards would be out of a child's reach.
@@ -169,6 +177,7 @@ class Hub : Menu() {
 
     private companion object {
         const val CARD = 0.14f
+        const val BOOK = 0.11f
     }
 }
 

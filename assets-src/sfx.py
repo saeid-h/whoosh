@@ -91,6 +91,9 @@ SOUNDS = {
     "owl": soft(tone(0.34, 390, 330, 4, 0.9, overtones=(1, 0.12)), 0.06),
     "robot": mix(*[at(i * 0.06, tone(0.07, f, f, 10, 0.5, overtones=(1, 0, 0.33, 0, 0.2))) for i, f in enumerate((660, 990, 825))]),
     "triceratops": soft(tone(0.4, 88, 165, 4, 0.9, wobble=0.04, overtones=(1, 0.7, 0.5, 0.2)), 0.04),
+    # Boxing: a balloon popping, and a soft rubbery bounce.
+    "pop": mix(noise(0.09, 0.95, 0.5, 45, 1.2, rise=0.001), tone(0.08, 900, 300, 40, 0.5)),
+    "boing": tone(0.4, 140, 330, 6, 0.8, wobble=0.06, overtones=(1, 0.4, 0.15)),
 }
 
 
