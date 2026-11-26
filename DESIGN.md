@@ -72,6 +72,8 @@ In Juice Storm each hand holds the hero's toy sword: gold with a mane, a feather
 horn. Short, thick, round and wet with juice; never a knife or anything that looks real. It cuts fruit as
 well, but only the hand meets ink.
 
+In Bop Blot each hand wears a round boxing glove in the hero's suit colour, with the hand's mark on its back.
+
 The ribbon and the mark on a hand say left or right and are the same for every hero. A call is quiet and
 short; in the beat game it comes only with a boom. One player also wears a cape in the hero's suit colour,
 always behind them; it comes off when the phone is hot.
@@ -91,11 +93,12 @@ picture of what to do (step back, come closer, more light, turn the phone).
 
 | Screen | Notes |
 | --- | --- |
-| Hub | One large picture card per game, beside the player in two columns |
+| Hub | One large picture card per game, beside the player in two columns; the comic book above the head |
 | One or two | Two silhouettes; two players asks to turn the phone around |
 | Step in | A ring on the floor per player; locks when the upper body is seen and still |
 | Hero pick | Each player's 3D hero copies their moves |
 | Countdown, round, stars | No loading screens between them |
+| Boxing | Balloons with faces wait beside and above the player, never in front; an ink ball shakes with an arrow before it comes |
 | Dance turns | Eyes mean watch, a dancer means you; four dots count the beats; an arrow points at whoever dances |
 | Comic panel | The panel fills with the colours just won |
 
@@ -116,4 +119,5 @@ from the phone, credits, delete recordings. Dim while a game runs on the TV.
 The owner's rules: no political content in music, art or text; no ads, purchases or online features.
 
 Design defaults for a five-year-old, which the owner can change: toy swords of the owner's choosing instead of
-realistic weapons, paint instead of blood, opponents that are silly instead of frightening.
+realistic weapons, paint instead of blood, opponents that are silly instead of frightening, balloons
+instead of a person to punch.

@@ -11,7 +11,7 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 3 | Beat game | Beats land on time on the TV; a song from the phone works | merged; needs the delay measurement and a play-test |
 | 4 | Heroes, comic, voice | Four heroes, comic pages, recorded voice, English and Persian, credits; release 1.0.0 | merged; needs the recordings and a play-test before 1.0.0, which also waits for milestones 5 and 6 |
 | 5 | Dance game | A child copies, dances along and dances freely, alone and with a parent; part of 1.0.0 at the owner's wish | merged; needs a play-test |
-| 6 | Boxing game | Bop a silly balloon sideways and upwards, dodge, combos; alone and with a parent; part of 1.0.0 at the owner's wish | agreed, not started |
+| 6 | Boxing game | Bop a silly balloon sideways and upwards, dodge, combos; alone and with a parent; part of 1.0.0 at the owner's wish | built; needs a play-test |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |
 
 ## Milestone 1 targets
