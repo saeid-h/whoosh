@@ -236,7 +236,7 @@ class FruitRoundTest {
     }
 
     private fun heroTime(delayS: Float) =
-        (1..40).map { play(Level.HERO, skill = 0.66f, seed = it, delayS = delayS).first.time }.average()
+        (1..120).map { play(Level.HERO, skill = 0.66f, seed = it, delayS = delayS).first.time }.average()
 
     @Test
     fun aLateTvDoesNotChangeTheStarsForTheSameSkill() {
@@ -247,5 +247,62 @@ class FruitRoundTest {
             val played = heroTime(delayS) / heroTime(0f)
             assertTrue("hero rounds last as long: $played", played > 0.85)
         }
+    }
+
+    /** A player whose left forearm points from [elbow], an arm's length behind the hand. */
+    private fun armed(elbow: Vec2, hand: Hand): Player {
+        val plain = player(0, 1, hand)
+        val points = plain.body.points.toMutableList()
+        points[Joint.LEFT_ELBOW] = Point(elbow, 1f)
+        return Player(0, Body(points), hand, null)
+    }
+
+    private fun swordCuts(kind: Kind, along: Float): Boolean {
+        val seed = (1..500).first { s ->
+            val probe = FruitRound(Level.KID, 1, Random(s))
+            while (probe.flying.isEmpty()) probe.update(dt, listOf(player(0, 1)), false)
+            probe.flying.first().kind == kind
+        }
+        val round = FruitRound(Level.KID, 1, Random(seed))
+        while (round.flying.isEmpty()) round.update(dt, listOf(player(0, 1)), false)
+        while (round.flying.first().velocity.y < -0.05f) round.update(dt, listOf(player(0, 1)), false)
+        // The forearm lies level and the sword goes on towards the fruit; the hand swings downwards.
+        val at = round.flying.first().at - Vec2(along * size, 0f)
+        val hand = Hand(Side.LEFT, at - Vec2(0f, 0.05f), at, Vec2(0f, 2f * size * 2))
+        return round.update(dt, listOf(armed(at - Vec2(0.7f * size, 0f), hand)), true)
+            .any { it is Happening.Cut || it is Happening.InkHit }
+    }
+
+    @Test
+    fun theSwordCutsWhereTheHandDoesNotReachButNotInk() {
+        // Reach of a hand in Kid: 0.36 x 1.35 + 0.28 = 0.77 shoulder widths; the sword goes on to 0.95 + 0.59.
+        assertTrue(swordCuts(Kind.APPLE, along = 0.6f))
+        assertTrue(swordCuts(Kind.APPLE, along = 1.3f))
+        assertFalse(swordCuts(Kind.APPLE, along = 1.7f))
+        assertTrue(swordCuts(Kind.INK, along = 0.6f))
+        assertFalse(swordCuts(Kind.INK, along = 1.3f))
+    }
+
+    @Test
+    fun aSwordThatPointsAtTheCameraIsShort() {
+        val hand = Hand(Side.LEFT, Vec2(0.5f, 0.5f), Vec2(0.5f, 0.5f), Vec2(0f, 0f))
+        fun long(forearm: Float) = (Blade.tip(armed(Vec2(0.5f - forearm * size, 0.5f), hand), hand, false) - hand.at).length
+        assertTrue(long(0.1f) < long(0.7f) * 0.2f)
+        assertEquals(long(0.7f), long(1.2f), 1e-4f)
+        val away = Blade.tip(armed(Vec2(0.3f, 0.5f), hand), hand, false)
+        assertTrue("goes on from the forearm", away.x > hand.at.x && abs(away.y - hand.at.y) < 1e-4f)
+    }
+
+    @Test
+    fun aSwordThatCrossesAFruitBetweenTwoPicturesCutsIt() {
+        val round = FruitRound(Level.KID, 1, Random(4))
+        while (round.flying.none { it.kind != Kind.INK && it.age > 0.6f }) round.update(dt, listOf(player(0, 1)), false)
+        val at = round.flying.first { it.kind != Kind.INK }.at
+        val hilt = at - Vec2(0.9f * size, 0f)
+        fun swing(y: Float, from: Float) = armed(
+            hilt + Vec2(-0.7f * size, y), Hand(Side.LEFT, hilt + Vec2(0f, from), hilt + Vec2(0f, y), Vec2(0f, 2f * size * 2)),
+        )
+        assertFalse(round.update(dt, listOf(swing(-0.3f, -0.3f)), true).any { it is Happening.Cut })
+        assertTrue(round.update(dt, listOf(swing(0.3f, -0.3f)), true).any { it is Happening.Cut })
     }
 }

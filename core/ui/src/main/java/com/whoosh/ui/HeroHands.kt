@@ -1,5 +1,6 @@
 package com.whoosh.ui
 
+import com.whoosh.game.Hand
 import com.whoosh.game.Player
 import com.whoosh.game.Side
 import com.whoosh.game.SlashDetector
@@ -12,9 +13,15 @@ import kotlin.math.sin
 
 /**
  * The players' hands in a round. The ribbon and the mark say left or right, the same for everybody; what
- * flies off a moving hand belongs to the hero. [calls] is whether a swing makes the hero's sound.
+ * flies off a moving hand belongs to the hero. [calls] is whether a swing makes the hero's sound. [end] is
+ * where a trail starts: the hand itself, or the end of what it holds.
  */
-class HeroHands(private val kit: Kit, private val ribbonS: Float, private val calls: Boolean) {
+class HeroHands(
+    private val kit: Kit,
+    private val ribbonS: Float,
+    private val calls: Boolean,
+    private val end: (Player, Hand) -> Vec2 = { _, hand -> hand.at },
+) {
     private class Bit(val at: Vec2, val way: Vec2, val size: Float, val index: Int, val hero: Hero, val born: Float)
 
     private inner class Trail {
@@ -34,8 +41,9 @@ class HeroHands(private val kit: Kit, private val ribbonS: Float, private val ca
             val trail = trails.getOrPut(player.slot to side) { Trail() }
             val scale = player.body.scale
             val hero = kit.hero(player.slot)
-            trail.ribbon.follow(hand?.at, now)
-            for ((at, way) in trail.spacing.along(hand?.at, scale)) {
+            val from = hand?.let { end(player, it) }
+            trail.ribbon.follow(from, now)
+            for ((at, way) in trail.spacing.along(from, scale)) {
                 bits += Bit(at, way, scale * SIZE, trail.spacing.count, hero, now)
             }
             if (trail.swing.update(hand, scale) && calls && now - (called[player.slot] ?: -1f) > CALL_GAP_S) {
