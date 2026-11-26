@@ -14,6 +14,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0007](0007-beat-judging-and-songs.md) | Beats found on the phone; hits judged by when the player moved | accepted |
 | [0008](0008-cape-behind-the-player.md) | A cape behind the player, for one player | accepted |
 | [0009](0009-dance-by-movement.md) | Dancing judged by movement, not by poses | accepted |
+| [0010](0010-boxing-beside-and-above.md) | Boxing: balloons beside and above, and balls to dodge | accepted |
 
 Number the next file `NNNN-short-title.md` and add its row here in the same change.
 

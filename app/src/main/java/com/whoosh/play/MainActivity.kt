@@ -33,6 +33,7 @@ import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
 import com.whoosh.audio.Voice
 import com.whoosh.beat.BeatGame
+import com.whoosh.bop.BopGame
 import com.whoosh.dance.DanceGame
 import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
@@ -261,6 +262,7 @@ class MainActivity : ComponentActivity() {
             "fruit" -> StepIn(Plan(GAMES[0], people, level))
             "beat" -> StepIn(Plan(GAMES[1], people, level, shelf.songs.first()))
             "dance" -> StepIn(Plan(GAMES[2], people, level, shelf.songs.first()))
+            "bop" -> StepIn(Plan(GAMES[3], people, level))
             "hero" -> PickHero(Plan(GAMES[0], people, level))
             "book" -> BookScreen()
             "result" -> Result(Plan(GAMES[0], people, level), intent.getIntExtra("stars", 3).coerceIn(1, 3))
@@ -314,7 +316,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** The family. A new game is one module and one line here. */
-private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame())
+private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame(), BopGame())
 
 private const val MUSIC = "music"
 private const val DELAY = "delay:"

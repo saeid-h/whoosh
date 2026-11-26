@@ -32,6 +32,7 @@ dependencies {
   implementation(project(":core:tracking"))
   implementation(project(":core:ui"))
   implementation(project(":games:beat"))
+  implementation(project(":games:bop"))
   implementation(project(":games:dance"))
   implementation(project(":games:fruit"))
 
