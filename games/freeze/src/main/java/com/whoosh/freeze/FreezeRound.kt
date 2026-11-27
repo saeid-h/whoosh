@@ -1,5 +1,6 @@
 package com.whoosh.freeze
 
+import com.whoosh.game.Crowd
 import com.whoosh.game.Joint
 import com.whoosh.game.Level
 import com.whoosh.game.Player
@@ -114,7 +115,8 @@ class FreezeRound(level: Level, private val people: Int, private val random: Ran
             sampled[slot] += dt
             if (sampled[slot] >= SAMPLE_S) {
                 if (travel[slot] >= MOVING * SAMPLE_S) {
-                    danced = (danced + DANCE_SHARE * SAMPLE_S / (danceSeconds * DANCING_PART * people)).coerceAtMost(DANCE_SHARE)
+                    val here = Crowd.present(players, people)
+                    danced = (danced + DANCE_SHARE * SAMPLE_S / (danceSeconds * DANCING_PART * here)).coerceAtMost(DANCE_SHARE)
                 }
                 travel[slot] = 0f
                 sampled[slot] = 0f
@@ -147,12 +149,13 @@ class FreezeRound(level: Level, private val people: Int, private val random: Ran
             if (struck[slot] < STRUCK_S) continue
             frozen[slot] = true
             score[slot]++
-            won += FREEZE_SHARE / (feel.freezes * people)
             events += Happening.Frozen(slot, window)
         }
         val waiting = (0 until people).filter { seenInFreeze[it] && !frozen[it] }
         val anyone = seenInFreeze.any { it }
         if (left > 0f && (waiting.isNotEmpty() || !anyone)) return
+        // Shared among everyone in this freeze, so that it does not matter how many come and go.
+        if (anyone) won += FREEZE_SHARE / feel.freezes * frozen.count { it } / seenInFreeze.count { it }
         // Someone who stepped out is not blamed.
         for (slot in waiting) {
             val costs = feel.hearts > 0

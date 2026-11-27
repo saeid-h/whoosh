@@ -47,6 +47,7 @@ class FruitRoundTest {
         hitInk: Boolean = false,
         seed: Int = 1,
         delayS: Float = 0f,
+        present: List<Int> = (0 until people).toList(),
     ): Pair<FruitRound, List<Happening>> {
         val random = Random(seed)
         val round = FruitRound(level, people, Random(seed), delayS)
@@ -54,7 +55,7 @@ class FruitRoundTest {
         val doomed = HashMap<Int, Boolean>()
         var tick = 0
         while (!round.over && tick < 6000) {
-            val players = (0 until people).map { slot ->
+            val players = present.map { slot ->
                 val aim = round.flying.firstOrNull { thing ->
                     thing.kind == Kind.GIANT && tick % 12 < 6 ||
                         thing.kind != Kind.GIANT && thing.slot == slot && thing.age > 0.8f &&
@@ -90,6 +91,13 @@ class FruitRoundTest {
             val finished = tops.values.toList().dropLast(4 * people)
             assertTrue("height", finished.all { it > 0.5f - size * 1.5f && it < 0.5f + size * 0.6f })
         }
+    }
+
+    @Test
+    fun aPartyOfFourWithTwoThereCanStillWinThreeStars() {
+        val (round, all) = play(Level.KID, people = 4, present = listOf(1, 3))
+        assertEquals(3, stars(all))
+        assertTrue("${round.colour}", round.colour > 0.95f)
     }
 
     @Test

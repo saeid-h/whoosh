@@ -196,7 +196,7 @@ internal class FruitScene(
         spray(event.at, event.way, juice, 12, 0.12f)
         splash(event.at, 0.16f, Tokens.PAINT[random.nextInt(Tokens.PAINT.size)])
         kit.paint.splat(event.at, 0.28f, random.nextFloat() * 6f)
-        kit.sounds.play(Sfx.THUD, 1f, 0.8f + 0.5f * (1f - event.left / (Rules.GIANT_HITS * people.toFloat())))
+        kit.sounds.play(Sfx.THUD, 1f, 0.8f + 0.5f * (1f - event.left / round.giantAll.toFloat()))
         if (event.left == 0) kasplash()
     }
 

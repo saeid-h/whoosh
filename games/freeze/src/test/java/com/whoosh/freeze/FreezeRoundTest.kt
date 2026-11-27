@@ -99,6 +99,12 @@ class FreezeRoundTest {
     }
 
     @Test
+    fun aPartyOfFourWithTwoThereCanStillWinThreeStars() {
+        val (_, stars, _) = play(Level.KID, 3, people = 4, here = { slot, _ -> slot == 1 || slot == 2 })
+        assertEquals(3, stars)
+    }
+
+    @Test
     fun somebodyWhoSteppedOutIsNotBlamed() {
         // The second player is away for the first three freezes.
         val (_, _, seen) = play(Level.HERO, 5, people = 2, here = { slot, freezes -> slot == 0 || freezes > 3 })

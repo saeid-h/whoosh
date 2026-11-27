@@ -1,5 +1,6 @@
 package com.whoosh.run
 
+import com.whoosh.game.Crowd
 import com.whoosh.game.Level
 import com.whoosh.game.Player
 import kotlin.math.max
@@ -32,8 +33,10 @@ sealed interface Happening {
 class RunRound(level: Level, private val people: Int, private val random: Random, delayS: Float = 0f) {
     val rules = Rules.of(level).forDelay(delayS)
     private val meanEvery = (rules.everySlow + rules.everyFast) / 2
-    private val quota = people * (Rules.RUN_S - FIRST_S) / meanEvery
-    private val dropQuota = people * (Rules.RUN_S - FIRST_S) / DROP_EVERY_S
+    // For one runner; what each thing brings is shared among the runners [here] at the time.
+    private val quota = (Rules.RUN_S - FIRST_S) / meanEvery
+    private val dropQuota = (Rules.RUN_S - FIRST_S) / DROP_EVERY_S
+    private var here = 1
 
     private val moves = List(people) { Moves() }
     private val wait = FloatArray(people) { FIRST_S + it * 0.5f }
@@ -70,6 +73,7 @@ class RunRound(level: Level, private val people: Int, private val random: Random
         time += dt
         poses.fill(null)
         for (player in players) if (player.slot < people) poses[player.slot] = moves[player.slot].update(player.body, dt)
+        here = Crowd.present(players, people)
         if (sprinting && !wasSprinting) startSprint()
         if (sprinting) fill(dt) else {
             spawn(dt)
@@ -128,7 +132,7 @@ class RunRound(level: Level, private val people: Int, private val random: Random
     }
 
     private fun running(dt: Float) {
-        val share = Rules.RUNNING_SHARE / (Rules.RUN_S * RUNNING_PART * people)
+        val share = Rules.RUNNING_SHARE / (Rules.RUN_S * RUNNING_PART * here)
         for (pose in poses) if (pose?.running == true) won = (won + share * dt).coerceAtMost(BEFORE_SPRINT)
     }
 
@@ -155,7 +159,7 @@ class RunRound(level: Level, private val people: Int, private val random: Random
 
     private fun pass(thing: Thing) {
         score[thing.slot]++
-        val share = if (thing.kind == Kind.DROP) Rules.DROPS_SHARE / dropQuota else Rules.THINGS_SHARE / quota
+        val share = (if (thing.kind == Kind.DROP) Rules.DROPS_SHARE / dropQuota else Rules.THINGS_SHARE / quota) / here
         won = (won + share).coerceAtMost(BEFORE_SPRINT)
         events += Happening.Passed(thing)
     }

@@ -97,6 +97,29 @@ class RunRoundTest {
     }
 
     @Test
+    fun aPartyOfFourWithTwoThereCanStillWinThreeStars() {
+        val round = RunRound(Level.KID, 4, Random(5))
+        var stars: Int? = null
+        var frame = 0
+        val lanes = arrayOf(Lane.MIDDLE, Lane.MIDDLE, Lane.MIDDLE, Lane.MIDDLE)
+        while (!round.over && frame < 100 * 30) {
+            frame++
+            val players = listOf(1, 3).map { slot ->
+                val next = round.things.filter { it.slot == slot && it.arrives - round.time < 0.3f }.minByOrNull { it.arrives }
+                if (next?.kind == Kind.PUDDLE && lanes[slot] in next.lanes) lanes[slot] = Lane.entries.first { it !in next.lanes }
+                if (next?.kind == Kind.DROP) lanes[slot] = next.lanes.first()
+                val home = 0.3f + slot * 0.4f
+                player(slot, runner(
+                    home + lanes[slot].offset * lane, size = size, knee = if ((frame / 5) % 2 == 0) 0.4f else -0.4f,
+                    up = if (next?.kind == Kind.HURDLE) 0.6f else 0f, down = if (next?.kind == Kind.BAR) 1.1f else 0f,
+                ))
+            }
+            round.update(dt, players).filterIsInstance<Happening.Over>().firstOrNull()?.let { stars = it.stars }
+        }
+        assertEquals(3, stars)
+    }
+
+    @Test
     fun aMissingRunnerGetsNothingThrownAtThem() {
         val round = RunRound(Level.KID, 2, Random(1))
         val alone: List<Player> = listOf(player(0, runner(home, size = size)))

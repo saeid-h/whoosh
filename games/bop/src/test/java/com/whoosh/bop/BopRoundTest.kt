@@ -60,6 +60,7 @@ class BopRoundTest {
         react: Float = 0.5f,
         seed: Int = 1,
         delayS: Float = 0f,
+        present: List<Int> = (0 until people).toList(),
     ): Pair<BopRound, List<Happening>> {
         val random = Random(seed)
         val round = BopRound(level, people, Random(seed), delayS)
@@ -67,7 +68,7 @@ class BopRoundTest {
         val doomed = HashMap<Int, Boolean>()
         var tick = 0
         while (!round.over && tick < 6000) {
-            val players = (0 until people).map { slot ->
+            val players = present.map { slot ->
                 val ball = round.balls.firstOrNull { it.slot == slot && round.flying(it) }
                 val away = doomed.getOrPut(-1 - (ball?.id ?: -1)) { random.nextFloat() < dodge }
                 val head = when {
@@ -92,6 +93,13 @@ class BopRoundTest {
     }
 
     private fun stars(events: List<Happening>) = events.filterIsInstance<Happening.Over>().single().stars
+
+    @Test
+    fun `a party of four with two there can still win three stars`() {
+        val (round, events) = play(Level.KID, people = 4, present = listOf(0, 2))
+        assertEquals(3, stars(events))
+        assertTrue("${round.colour}", round.colour > 0.85f)
+    }
 
     @Test
     fun `a child who only stands there still gets a star in Kid and cannot lose`() {

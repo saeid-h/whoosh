@@ -1,5 +1,6 @@
 package com.whoosh.fruit
 
+import com.whoosh.game.Crowd
 import com.whoosh.game.Hand
 import com.whoosh.game.Level
 import com.whoosh.game.Player
@@ -38,8 +39,13 @@ sealed interface Happening {
 class FruitRound(level: Level, private val people: Int, private val random: Random, delayS: Float = 0f) {
     private val rules = Rules.of(level).forDelay(delayS)
 
-    /** What steady play without misses launches; the colour of one fruit follows from it. */
-    private val quota = people * Rules.WAVES_S / ((rules.everySlow + rules.everyFast) / 2)
+    /**
+     * What steady play without misses launches for one player; the colour of one fruit follows from it,
+     * shared among the players [here] at the time, so that it does not matter how many come and go.
+     */
+    private val quota = Rules.WAVES_S / ((rules.everySlow + rules.everyFast) / 2)
+    private var here = 1
+    private var zones = emptyMap<Int, Pair<Float, Float>>()
 
     private val wait = FloatArray(people) { FIRST_S + it * 0.4f }
     private val recent = List(people) { ArrayDeque<Boolean>() }
@@ -50,7 +56,10 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
     private val tips = HashMap<Pair<Int, Side>, Vec2>()
     private var ids = 0
     private var fruitColour = 0f
-    private var giantLeft = Rules.GIANT_HITS * people
+    /** Hits the giant takes in all. */
+    var giantAll = Rules.GIANT_HITS * people
+        private set
+    private var giantLeft = giantAll
 
     val flying = mutableListOf<Flying>()
     val score = IntArray(people)
@@ -66,7 +75,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
 
     val colour: Float
         get() {
-            val giantPart = 1f - giantLeft.toFloat() / (Rules.GIANT_HITS * people)
+            val giantPart = 1f - giantLeft.toFloat() / giantAll
             return (fruitColour + Rules.GIANT_SHARE * giantPart).coerceIn(0f, 1f)
         }
 
@@ -81,6 +90,8 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         if (over) return emptyList()
         val wasFinale = finale
         time += dt
+        here = Crowd.present(players, people)
+        zones = Crowd.zones(players, people, EDGE)
         if (finale && !wasFinale) startFinale(players)
         if (!finale) launch(dt, players)
         move(dt)
@@ -128,7 +139,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         val size = player.body.scale
         val middle = player.body.shoulders
         val side = if (random.nextBoolean()) 1f else -1f
-        val (left, right) = zone(player.slot)
+        val (left, right) = zones[player.slot] ?: (EDGE to Stage.WIDTH - EDGE)
         val radius = size * radiusOf(kind)
         val x = (middle.x + side * size * (0.35f + random.nextFloat() * 1.15f))
             .coerceIn(left + radius, right - radius)
@@ -143,11 +154,6 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
     }
 
     private val gravities = HashMap<Int, Float>()
-
-    private fun zone(slot: Int): Pair<Float, Float> {
-        val width = Stage.WIDTH / people
-        return slot * width + EDGE to (slot + 1) * width - EDGE
-    }
 
     private fun move(dt: Float) {
         for (thing in flying.toList()) {
@@ -213,7 +219,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         val worth = if (thing.kind == Kind.POMEGRANATE) 2 else 1
         score[slot] += worth
         // Slower fruit is worth more, or slowing down for a struggling child would cost them colour.
-        fruitColour = (fruitColour + (1f - Rules.GIANT_SHARE) * worth * pace(thing.slot) / quota)
+        fruitColour = (fruitColour + (1f - Rules.GIANT_SHARE) * worth * pace(thing.slot) / (quota * here))
             .coerceAtMost(1f - Rules.GIANT_SHARE)
         events += Happening.Cut(thing, way, slot)
         if (thing.kind == Kind.STAR) {
@@ -246,7 +252,7 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         if (players.isEmpty()) return Vec2(Stage.WIDTH / 2, 0.45f)
         val xs = players.map { it.body.shoulders.x }
         val y = players.map { it.body.shoulders.y - it.body.scale * 0.3f }.average().toFloat()
-        val x = if (people > 1) xs.average().toFloat() else {
+        val x = if (players.size > 1) xs.average().toFloat() else {
             val right = xs[0] < Stage.WIDTH / 2
             xs[0] + players[0].body.scale * 1.6f * (if (right) 1 else -1)
         }
@@ -256,6 +262,9 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
     }
 
     private fun startFinale(players: List<Player>) {
+        // The giant takes as many hits as there are players to give them.
+        giantAll = Rules.GIANT_HITS * here
+        giantLeft = giantAll
         flying.clear()
         gravities.clear()
         flying += Flying(ids++, Kind.GIANT, 0, giantPlace(players), Vec2(0f, 0f), GIANT_RADIUS)

@@ -159,7 +159,11 @@ class DanceRound(val beats: List<Beat>, level: Level, private val people: Int) {
         for (player in players) if (player.slot < people) tracks[player.slot].add(time, player)
         while (judged < beats.size && time >= due(beats[judged])) {
             val beat = beats[judged++]
-            for (slot in dancers(beat)) judge(beat, slot, events)
+            val dancing = dancers(beat)
+            // A beat's colour is shared among the dancers there, so that it does not matter how many come and go.
+            val seen = dancing.count { tracks[it].seen(beat.time, due(beat)) }
+            val share = if (seen == 0) 1f else dancing.size.toFloat() / seen
+            for (slot in dancing) judge(beat, slot, share, events)
         }
         if (judged >= beats.size || (feel.hearts > 0 && hearts <= 0)) {
             over = true
@@ -172,12 +176,12 @@ class DanceRound(val beats: List<Beat>, level: Level, private val people: Int) {
 
     private fun due(beat: Beat) = beat.until + feel.late * period(beat)
 
-    private fun judge(beat: Beat, slot: Int, events: MutableList<DanceEvent>) {
+    private fun judge(beat: Beat, slot: Int, share: Float, events: MutableList<DanceEvent>) {
         val track = tracks[slot]
         // Someone who stepped out is not blamed.
         if (!track.seen(beat.time, due(beat))) return
         if (good(beat, track)) {
-            won += worth.getValue(beat.part)
+            won += worth.getValue(beat.part) * share
             score[slot]++
             row[slot]++
             bad = 0
