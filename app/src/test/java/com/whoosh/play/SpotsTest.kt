@@ -2,6 +2,7 @@ package com.whoosh.play
 
 import com.whoosh.game.Stage
 import com.whoosh.ui.Tokens
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,34 +12,41 @@ class SpotsTest {
     private val gap = 0.037f
 
     /** The hub's game cards are the largest choices in a row, and the book the largest above. */
-    private val card = 0.13f
+    private val card = 0.14f
     private val book = 0.1f
+    private val arrow = 0.085f
 
-    private fun fits(row: FloatArray, radius: Float) {
-        val xs = row.map { Spots.at(it, Spots.LEVEL).x }
-        assertTrue(xs.first() - radius >= Stage.WIDTH * edge)
-        assertTrue(xs.last() + radius <= Stage.WIDTH * (1 - edge))
-        xs.zipWithNext().forEach { (a, b) -> assertTrue("$a $b", b - a >= 2 * radius + gap) }
+    @Test
+    fun aFullRowFitsInsideThePictureAndApart() {
+        val xs = Spots.row(4).map { Spots.at(it, Spots.LEVEL).x }
+        assertTrue(xs.first() - card >= Stage.WIDTH * edge)
+        assertTrue(xs.last() + card <= Stage.WIDTH * (1 - edge))
+        xs.zipWithNext().forEach { (a, b) -> assertTrue("$a $b", b - a >= 2 * card + gap) }
     }
 
     @Test
-    fun fourAcrossFitInsideThePictureAndApart() = fits(Spots.FOUR, Tokens.TARGET)
-
-    @Test
-    fun fiveAcrossFitInsideThePictureAndApart() = fits(Spots.FIVE, card)
+    fun aShortRowStaysInTheMiddle() {
+        assertEquals(listOf(0f), Spots.row(1))
+        assertEquals(0f, Spots.row(2).sum(), 1e-6f)
+        assertEquals(Spots.FOUR.toList(), Spots.row(4))
+    }
 
     @Test
     fun twoAcrossStandApart() = assertTrue(2 * Spots.TWO >= 2 * Tokens.TARGET + gap)
 
     @Test
     fun noChoiceStandsInTheLowerPartOfThePicture() {
-        // Above the head stand only smaller ones: the comic book at most.
         assertTrue(Spots.HIGH - book >= edge)
         assertTrue(Spots.LEVEL + card <= 0.6f)
-        // The one above the head stays clear of the ones below it, also of a middle one.
-        for (row in listOf(Spots.FOUR, Spots.FIVE)) for (x in row) {
-            val apart = (Spots.at(0f, Spots.HIGH) - Spots.at(x, Spots.LEVEL)).length
-            assertTrue("$apart", apart >= book + card + gap)
+    }
+
+    @Test
+    fun theBookAndThePageArrowStayClearOfEveryRowBelow() {
+        val above = listOf(Spots.at(0f, Spots.HIGH) to book, Spots.at(Spots.BESIDE, Spots.HIGH) to arrow)
+        for (count in 1..4) for (x in Spots.row(count)) for ((at, radius) in above) {
+            val apart = (at - Spots.at(x, Spots.LEVEL)).length
+            assertTrue("$count across: $apart", apart >= radius + card + gap)
         }
+        assertTrue((above[0].first - above[1].first).length >= book + arrow + gap)
     }
 }

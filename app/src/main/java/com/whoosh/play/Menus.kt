@@ -33,13 +33,16 @@ object Spots {
     const val HIGH = 0.17f
 
     /** Shoulder height: no choice stands lower. */
-    const val LEVEL = 0.44f
+    const val LEVEL = 0.45f
 
     /** Four across, from the middle. */
     val FOUR = floatArrayOf(-0.57f, -0.19f, 0.19f, 0.57f)
 
-    /** Five across, from the middle: closer together, for smaller pictures. */
-    val FIVE = floatArrayOf(-0.64f, -0.32f, 0f, 0.32f, 0.64f)
+    /** Up to four across, from the middle, as far apart as [FOUR]: fewer stay in the middle. */
+    fun row(count: Int): List<Float> = List(count) { (it - (count - 1) / 2f) * (FOUR[1] - FOUR[0]) }
+
+    /** Above the head and between the middle ones below: the comic book, and a page arrow beside it. */
+    const val BESIDE = 0.38f
 
     /** Two across, from the middle. */
     const val TWO = 0.30f
@@ -159,12 +162,15 @@ abstract class Menu : Screen {
 /** What will be played. */
 data class Plan(val game: Game, val people: Int = 1, val level: Level = Level.KID, val song: Song? = null)
 
-/** The family of games. */
-class Hub : Menu() {
+/**
+ * The family of games, four to a page: more would not fit in one row at shoulder height. An arrow above
+ * the head turns the page.
+ */
+class Hub(private val page: Int = 0) : Menu() {
     // The camera stays as it is: after two players it is still turned round, until one is chosen.
     override fun enter(hand: Stagehand) {
         hand.music(Mood.HUB)
-        hand.kit.voice.say(Line.WELCOME)
+        if (page == 0) hand.kit.voice.say(Line.WELCOME)
         super.enter(hand)
     }
 
@@ -180,20 +186,29 @@ class Hub : Menu() {
         }, Tokens.PAINT[2], BOOK_SIGN) { it.go(BookScreen()) }
         // One row at shoulder height: a second row would be down at the waist. The outer cards may
         // take a step.
-        val row = if (hand.games.size <= Spots.FOUR.size) Spots.FOUR else Spots.FIVE
-        return hand.games.mapIndexed { i, game ->
+        val pages = hand.games.chunked(PER_PAGE)
+        val shown = pages[page % pages.size]
+        val row = Spots.row(shown.size)
+        val cards = shown.mapIndexed { i, game ->
             Item(Spots.at(row[i], Spots.LEVEL), CARD, { h, at ->
                 game.drawCard(h.kit, at, CARD, h.now)
                 h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.045f), TITLE)
             }, game.colour, hand.title(game.title)) { it.go(HowMany(Plan(game))) }
-        } + book
+        }
+        if (pages.size < 2) return cards + book
+        val turn = Item(Spots.at(Spots.BESIDE, Spots.HIGH), ARROW, { h, at ->
+            disc(h, at, ARROW, Tokens.PAINT[3])
+            h.kit.painter.triangle(at + Vec2(-0.03f, -0.045f), at + Vec2(0.05f, 0f), at + Vec2(-0.03f, 0.045f), Tokens.PAPER)
+        }, Tokens.PAINT[3], NEXT_SIGN) { it.go(Hub((page + 1) % pages.size)) }
+        return cards + book + turn
     }
 
     private companion object {
-        // Five across at shoulder height, with the book above the middle one, leave room for no more.
-        const val CARD = 0.13f
+        const val PER_PAGE = 4
+        const val CARD = 0.14f
         const val BOOK = 0.1f
-        const val TITLE = 0.06f
+        const val ARROW = 0.085f
+        const val TITLE = 0.07f
     }
 }
 
