@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `feat/m9-tracking-follows-people` (milestone 9)
+
+- Each player has a follower around where they were; the whole picture is searched only while somebody
+  is missing. Heroes stay with their person across sides; a lost player sees where to come back.
+- Left open: everything with real people (a bystander, crossing, someone walking in front, four
+  people), heat over a session, the TV.
+
 ## 2026-11-26: `feat/m12-freeze` (milestone 12)
 
 - Freeze Party (working title): dance to your song; when it stops, strike the hero's pose. Six poses

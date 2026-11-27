@@ -9,13 +9,14 @@ accepted decision; supersede it with a new one and link both ways.
 | [0002](0002-rebuild-as-a-game-family.md) | Rebuild from scratch as one app with a module per game | accepted |
 | [0003](0003-native-kotlin-own-renderer.md) | Native Kotlin with a small own OpenGL ES renderer | accepted |
 | [0004](0004-offline-and-content-rules.md) | Fully offline; original content; music approved track by track | accepted |
-| [0005](0005-one-tracker-per-player.md) | Camera2, and one single-person tracker per player | accepted |
+| [0005](0005-one-tracker-per-player.md) | Camera2, and one single-person tracker per player | superseded by 0012 |
 | [0006](0006-tv-picture-and-heat.md) | Own picture on the TV, and tracking paced by need and heat | accepted |
 | [0007](0007-beat-judging-and-songs.md) | Beats found on the phone; hits judged by when the player moved | accepted |
 | [0008](0008-cape-behind-the-player.md) | A cape behind the player, for one player | accepted |
 | [0009](0009-dance-by-movement.md) | Dancing judged by movement, not by poses | accepted |
 | [0010](0010-boxing-beside-and-above.md) | Boxing: balloons beside and above, and balls to dodge | accepted |
 | [0011](0011-phone-remote.md) | A remote on the phone while the TV plays | accepted |
+| [0012](0012-follow-each-player.md) | Follow each player; search the whole picture only for who is missing | accepted |
 | [0014](0014-running-by-height-and-place.md) | Running: judged by height and place against how the player stands | accepted |
 | [0015](0015-freeze-dance.md) | Freeze dance: poses struck, never held | accepted |
 

@@ -1,6 +1,6 @@
 # 0005. Camera2, and one single-person tracker per player
 
-- Status: accepted
+- Status: superseded by [0012](0012-follow-each-player.md) in how players are found
 - Date: 2026-11-25
 
 ## Context

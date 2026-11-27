@@ -9,7 +9,8 @@ network permission and no second device.
 
 ```
 camera 1920x1440 at 60 fps, one stream, frames with sensor timestamps
-  |-- small upright copy per player --> MediaPipe, one tracker each --> smoothing --> players
+  |-- small copy around each player --> MediaPipe, one follower each --> slots --> smoothing --> players
+  |-- while someone is missing: 3 squares, up to 3x a second --> MediaPipe, several people --'
   '-- short frame queue ------------------------.
                                                 v
 60 Hz game step <- newest skeleton + the exact picture it came from -> GL passes -> TV or phone
@@ -39,7 +40,7 @@ player sees their hand, whatever the total delay to the TV is.
 | Module | Responsibility |
 | --- | --- |
 | `app` | Screens from hub to result, the comic book, progress, parent panel (Compose), the phone remote, choice of TV or phone output, game registry |
-| `core:tracking` | Camera, pose model, smoothing, two-player assignment, replay and scripted sources |
+| `core:tracking` | Camera, pose model, a follower per player and a search for who is missing (ADR 0012), smoothing, replay and scripted sources |
 | `core:render` | GL stage, comic camera look, meshes, paint, particles, text |
 | `core:audio` | Background music, effects, the family's voice, beat tracking, songs from the phone and the clock they play by |
 | `core:game-api` | Plain Kotlin contract between games and the app; levels and stars |
