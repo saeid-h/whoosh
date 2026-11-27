@@ -18,7 +18,10 @@ import com.whoosh.render.PictureTextures
 import com.whoosh.render.SmallCopy
 import com.whoosh.render.Timings
 import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 
 data class CameraSetup(
     val facing: Facing,
@@ -29,8 +32,9 @@ data class CameraSetup(
 )
 
 /**
- * Camera to locked players, all on one thread: take the newest picture, find the bodies in it, hand
- * both on. Pictures that arrive meanwhile are dropped, so the delay never builds up.
+ * Camera to locked players, all on one thread: take the newest picture, follow each player in it, hand
+ * both on. Pictures that arrive meanwhile are dropped, so the delay never builds up. While somebody is
+ * missing, a slower search of the whole picture runs beside it (ADR 0012).
  */
 class CameraSource(
     private val context: Context,
@@ -42,8 +46,12 @@ class CameraSource(
     private var onSeen: (Seen) -> Unit = {}
     private var egl: Egl? = null
     private var textures: PictureTextures? = null
-    private var seekers = emptyList<Seeker>()
-    private val helper = Executors.newSingleThreadExecutor()
+    private var followers = emptyList<Seeker>()
+    private var finders = emptyList<Seeker>()
+    private val helpers = Executors.newFixedThreadPool(maxOf(1, setup.people - 1))
+    private val looker = Executors.newSingleThreadExecutor()
+    private var looking: Future<Pair<Framing, List<Body>>>? = null
+    private var lastLookNs = 0L
     private var feed: CameraFeed? = null
     val pace = Pace()
     private val lock = PlayerLock(setup.people)
@@ -51,6 +59,10 @@ class CameraSource(
     @Volatile private var framing = Framing.widest(ASPECT)
     @Volatile private var reframe = false
     private var cutOut = setup.cutOut
+
+    /** The view the last bodies were placed in, and where each follower looked. */
+    private var lastView = framing
+    private var crops = List<Framing?>(setup.people) { null }
 
     /**
      * Milliseconds from a picture being ready to its bodies being known, by how many people the model
@@ -76,9 +88,11 @@ class CameraSource(
             try {
                 val gl = Egl(samples = 0).also { egl = it }
                 val tex = PictureTextures(gl.display).also { textures = it }
-                seekers = framing.zones(setup.people).map { zone ->
-                    val width = (COPY_HEIGHT * zone.width * ASPECT / zone.height).toInt()
-                    Seeker(SmallCopy(width, COPY_HEIGHT, tex), PoseEngine(context, cutOut))
+                followers = List(setup.people) { Seeker(SmallCopy(COPY, COPY, tex), PoseEngine(context, cutOut)) }
+                // Room for one more than the players, so that a bystander does not hide one of them.
+                val most = (setup.people + 1).coerceAtMost(MOST_FOUND)
+                finders = framing.squares(ASPECT).map {
+                    Seeker(SmallCopy(COPY, COPY, tex), PoseEngine(context, people = most))
                 }
                 feed = CameraFeed(context, handler, ::onPicture, onError).also {
                     it.start(setup.facing, setup.displayRotation)
@@ -99,15 +113,23 @@ class CameraSource(
         handler.post {
             onSeen = {}
             feed?.stop()
-            seekers.forEach { it.engine.close() }
-            seekers = emptyList()
+            // The search may still be using its models.
+            try {
+                looking?.get(STOP_MS, TimeUnit.MILLISECONDS)
+            } catch (e: Exception) {
+                Log.w(TAG, "search at stop", e)
+            }
+            (followers + finders).forEach { it.engine.close() }
+            followers = emptyList()
+            finders = emptyList()
             textures?.release()
             egl?.release()
             egl = null
         }
         thread.quitSafely()
         thread.join(STOP_MS)
-        helper.shutdown()
+        helpers.shutdown()
+        looker.shutdown()
     }
 
     private fun onPicture() {
@@ -122,19 +144,22 @@ class CameraSource(
     }
 
     private fun handle(picture: Picture) {
-        if (seekers.isEmpty()) return picture.close()
+        if (followers.isEmpty()) return picture.close()
         if (lastNs != 0L && !pace.due(picture.timeNs - lastNs)) return picture.close()
         // Not taken back: a cape that comes and goes would be worse than none.
         if (pace.hot) cutOut = false
-        for (seeker in seekers) if (seeker.engine.cutOut && !cutOut) seeker.renew(PoseEngine(context))
+        for (seeker in followers) if (seeker.engine.cutOut && !cutOut) seeker.renew(PoseEngine(context))
         val began = SystemClock.elapsedRealtimeNanos()
         val view = framing
-        val bodies = find(picture, view)
-        trackMs[bodies.size.coerceAtMost(setup.people)].add((SystemClock.elapsedRealtimeNanos() - began) / 1e6f)
+        val followed = follow(picture, view)
+        trackMs[followed.count { it != null }].add((SystemClock.elapsedRealtimeNanos() - began) / 1e6f)
+        val found = collect(view)
+        if (lock.searching) look(picture, view)
         val dt = if (lastNs == 0L) 0f else (picture.timeNs - lastNs) / 1e9f
         if (lastNs != 0L) gapMs.add(dt * 1000)
         lastNs = picture.timeNs
-        val players = lock.update(bodies, dt.coerceIn(0f, 0.25f))
+        val players = lock.update(followed, found, dt.coerceIn(0f, 0.25f))
+        lastView = view
         playersSeen = players.size
         pace.update(dt, players.size)
         feed?.limit(pace.wanted)
@@ -145,36 +170,66 @@ class CameraSource(
         onSeen(Seen(picture, view, Tracked(picture.timeNs, players), cutOuts(view)))
     }
 
-    /** One small copy and one search per player; the searches run side by side. */
-    private fun find(picture: Picture, view: Framing): List<Body> {
-        val zones = view.zones(setup.people)
-        seekers.zip(zones).forEach { (seeker, zone) ->
-            seeker.copy.take(
-                picture,
-                PictureMap.of(
-                    picture.rotation, zone.left, zone.top, zone.width, zone.height, mirror = false,
-                ),
-            )
-        }
+    /**
+     * One small copy around each player and one search in it; the searches run side by side. A player
+     * nobody follows yet finds nothing.
+     */
+    private fun follow(picture: Picture, view: Framing): List<Body?> {
+        // Around where each was, in the view they were seen in: a new framing must not move them.
+        crops = List(setup.people) { i -> lock.last(i)?.let { lastView.follow(it, ASPECT) } }
+        crops.forEachIndexed { i, crop -> if (crop != null) followers[i].copy.take(picture, map(picture, crop)) }
         fun search(i: Int): Body? {
-            val copy = seekers[i].copy
-            val zone = zones[i]
-            return seekers[i].engine.find(copy.pixels, copy.width, copy.height, picture.timeNs) { x, y ->
-                view.toStage(zone.left + x * zone.width, zone.top + y * zone.height)
+            val crop = crops[i] ?: return null
+            val copy = followers[i].copy
+            return followers[i].engine.find(copy.pixels, copy.width, copy.height, picture.timeNs) { x, y ->
+                view.toStage(crop.left + x * crop.width, crop.top + y * crop.height)
             }
         }
-        val second = if (seekers.size > 1) helper.submit(Callable { search(1) }) else null
-        val first = search(0)
-        return listOfNotNull(first, second?.get())
+        val others = (1 until setup.people).map { i -> helpers.submit(Callable { search(i) }) }
+        return listOf(search(0)) + others.map { it.get() }
     }
 
+    /** Starts a search of the whole picture, at most every [LOOK_NS], on a thread of its own. */
+    private fun look(picture: Picture, view: Framing) {
+        if (looking != null || picture.timeNs - lastLookNs < LOOK_NS) return
+        lastLookNs = picture.timeNs
+        val squares = view.squares(ASPECT)
+        finders.zip(squares).forEach { (seeker, square) -> seeker.copy.take(picture, map(picture, square)) }
+        val timeNs = picture.timeNs
+        looking = looker.submit(Callable {
+            view to finders.zip(squares).flatMap { (seeker, square) ->
+                val copy = seeker.copy
+                seeker.engine.findAll(copy.pixels, copy.width, copy.height, timeNs) { x, y ->
+                    view.toStage(square.left + x * square.width, square.top + y * square.height)
+                }
+            }
+        })
+    }
+
+    /** What the last search found, once it is done and only if the view has not moved since. */
+    private fun collect(view: Framing): List<Body>? {
+        val done = looking?.takeIf { it.isDone } ?: return null
+        looking = null
+        return try {
+            val (seenIn, bodies) = done.get()
+            bodies.takeIf { seenIn == view }
+        } catch (e: ExecutionException) {
+            Log.w(TAG, "search", e)
+            null
+        }
+    }
+
+    private fun map(picture: Picture, part: Framing) =
+        PictureMap.of(picture.rotation, part.left, part.top, part.width, part.height, mirror = false)
+
     private fun cutOuts(view: Framing): List<CutOut> =
-        seekers.zip(view.zones(setup.people)).mapNotNull { (seeker, zone) ->
+        followers.zip(crops).mapNotNull { (seeker, crop) ->
+            if (crop == null) return@mapNotNull null
             val mask = seeker.engine.mask ?: return@mapNotNull null
             CutOut(
                 seeker.copy.width, seeker.copy.height, mask,
-                view.toStage(zone.left, zone.top),
-                view.toStage(zone.left + zone.width, zone.top + zone.height),
+                view.toStage(crop.left, crop.top),
+                view.toStage(crop.left + crop.width, crop.top + crop.height),
             )
         }
 
@@ -201,7 +256,12 @@ class CameraSource(
     private companion object {
         const val TAG = "Whoosh.Track"
         const val ASPECT = CameraFeed.WIDTH.toFloat() / CameraFeed.HEIGHT
-        const val COPY_HEIGHT = 360
+        /** Side of each small copy: the model looks at 256 by 256 anyway. */
+        const val COPY = 256
+        const val MOST_FOUND = 4
+
+        /** The whole picture is searched at most three times a second; each search takes about 70 ms. */
+        const val LOOK_NS = 330_000_000L
         const val HEAD = 0.5f
         const val STOP_MS = 1500L
     }

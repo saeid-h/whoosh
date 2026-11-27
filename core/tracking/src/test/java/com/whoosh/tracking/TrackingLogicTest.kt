@@ -74,9 +74,68 @@ class TrackingLogicTest {
     @Test
     fun aBystanderDoesNotTakeOverWhileThePlayerIsBrieflyLost() {
         val lock = PlayerLock(1)
-        lock.update(listOf(person(0.5f)), dt)
-        assertTrue(lock.update(listOf(person(1.5f)), dt).isEmpty())
-        assertEquals(1, lock.update(listOf(person(0.52f), person(1.5f)), dt).size)
+        lock.update(emptyList(), listOf(person(0.5f)), dt)
+        // The player's follower loses them; the search of the whole picture sees only someone else.
+        assertTrue(lock.update(listOf(null), listOf(person(1.5f)), dt).isEmpty())
+        assertTrue(lock.update(listOf(null), null, dt).isEmpty())
+        val players = lock.update(listOf(person(0.53f)), listOf(person(0.53f), person(1.5f)), dt)
+        assertEquals("the player, not the bystander", 0.53f, players.single().body.shoulders.x, 0.03f)
+    }
+
+    @Test
+    fun aFollowerThatJumpsToSomeoneElseIsNotBelieved() {
+        val lock = PlayerLock(1)
+        lock.update(emptyList(), listOf(person(0.5f)), dt)
+        assertTrue(lock.update(listOf(person(1.2f)), null, dt).isEmpty())
+        assertTrue(lock.searching)
+    }
+
+    @Test
+    fun aPlayerWhoCrossesToTheOtherSideKeepsTheirSlot() {
+        val lock = PlayerLock(2)
+        val child = 0.13f
+        val adult = 0.22f
+        lock.update(emptyList(), listOf(person(0.5f, size = child), person(1.3f, size = adult)), dt)
+        // They walk past each other, each followed by their own follower. Where they overlap, they look
+        // like one person and one of them is briefly lost; neither turns into the other.
+        for (step in 0..40) {
+            val c = 0.5f + step * 0.025f
+            val a = 1.3f - step * 0.015f
+            val players = lock.update(listOf(person(c, size = child), person(a, size = adult)), null, dt)
+            players.firstOrNull { it.slot == 0 }?.let { assertEquals(c, it.body.shoulders.x, 0.05f) }
+            players.firstOrNull { it.slot == 1 }?.let { assertEquals(a, it.body.shoulders.x, 0.05f) }
+        }
+        val end = lock.update(listOf(person(1.5f, size = child), person(0.7f, size = adult)), null, dt)
+        assertEquals(listOf(0, 1), end.map { it.slot })
+        assertTrue("the child is now on the right", end[0].body.shoulders.x > end[1].body.shoulders.x)
+    }
+
+    @Test
+    fun twoFollowersOnOnePersonLeaveTheOtherPlayerLost() {
+        val lock = PlayerLock(2)
+        lock.update(emptyList(), listOf(person(0.7f), person(1.0f)), dt)
+        val players = lock.update(listOf(person(0.72f), person(0.72f)), null, dt)
+        assertEquals(listOf(0), players.map { it.slot })
+        assertTrue(lock.searching)
+    }
+
+    @Test
+    fun aLostPlayerIsFoundAgainNearWhereTheyWent() {
+        val lock = PlayerLock(1)
+        lock.update(emptyList(), listOf(person(0.5f)), dt)
+        repeat(20) { lock.update(listOf(null), null, dt) }
+        // Half a second later they turn up a step away, while a bigger stranger stands further off.
+        val players = lock.update(listOf(null), listOf(person(0.75f), person(1.5f, size = 0.3f)), dt)
+        assertEquals("near where they went, not the stranger", 0.75f, players.single().body.shoulders.x, 0.03f)
+    }
+
+    @Test
+    fun aSecondPlayerJoinsBesideTheFirst() {
+        val lock = PlayerLock(2)
+        lock.update(emptyList(), listOf(person(0.6f)), dt)
+        val players = lock.update(listOf(person(0.6f), null), listOf(person(0.6f), person(1.2f)), dt)
+        assertEquals(listOf(0, 1), players.map { it.slot })
+        assertTrue(!lock.searching)
     }
 
     @Test
@@ -105,13 +164,37 @@ class TrackingLogicTest {
     }
 
     @Test
-    fun eachPlayerIsLookedForOnTheirOwnSide() {
+    fun theWholeViewIsSearchedInOverlappingSquares() {
         val view = Framing.widest(4f / 3)
-        assertEquals(listOf(view), view.zones(1))
-        val (first, second) = view.zones(2)
-        assertEquals(0f, first.left, 0.001f)
-        assertEquals(1f, second.left + second.width, 0.001f)
-        assertTrue("no gap in the middle", second.left < first.left + first.width)
-        assertTrue("neither sees past the middle by much", first.width < 0.6f)
+        val squares = view.squares(4f / 3)
+        assertEquals(3, squares.size)
+        for (s in squares) assertEquals("square in pixels", s.height, s.width * 4f / 3, 0.001f)
+        assertEquals(view.left, squares.first().left, 0.001f)
+        assertEquals(view.left + view.width, squares.last().left + squares.last().width, 0.001f)
+        squares.zipWithNext().forEach { (a, b) -> assertTrue("they overlap", b.left < a.left + a.width) }
+    }
+
+    @Test
+    fun aFollowerLooksAroundItsPlayerOnly() {
+        val view = Framing.widest(4f / 3)
+        val body = person(0.6f, size = 0.15f)
+        val crop = view.follow(body, 4f / 3)
+        assertEquals("square in pixels", crop.height, crop.width * 4f / 3, 0.001f)
+        val shoulders = crop.toStage(0.5f, 0.5f)
+        val camera = view.toCamera(body.shoulders)
+        assertTrue("the player is inside", camera.x in crop.left..crop.left + crop.width)
+        assertTrue("the player is inside", camera.y in crop.top..crop.top + crop.height)
+        assertTrue("much smaller than the picture", crop.width < 0.5f)
+        assertTrue(shoulders.x.isFinite())
+        assertTrue("inside the camera's picture", crop.left >= 0f && crop.left + crop.width <= 1.0001f)
+    }
+
+    @Test
+    fun stageAndCameraPlacesConvertBothWays() {
+        val view = Framing.around(4f / 3, headTops = listOf(0.3f), shoulderWidths = listOf(0.1f))
+        val at = Vec2(0.4f, 0.6f)
+        val back = view.toStage(view.toCamera(at).x, view.toCamera(at).y)
+        assertEquals(at.x, back.x, 0.0001f)
+        assertEquals(at.y, back.y, 0.0001f)
     }
 }
