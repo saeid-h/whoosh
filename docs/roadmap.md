@@ -17,7 +17,7 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 9 | Tracking follows people | A newcomer never takes over a player; a hero stays with its player across sides; measured before it is built | planned |
 | 10 | Party mode | Up to four players join and leave during a round, in every game | planned |
 | 11 | Runner game | Run in place; jump, duck and lean past things; one to four players | built; needs a play-test; one or two players until milestone 10 |
-| 12 | Copy the pose | Match a hero's silly pose in time; one to four players | planned |
+| 12 | Freeze dance | Dance to a song; when it stops, strike the hero's silly pose, never hold it; one to four players; the hub turns pages | built; needs a play-test; one or two players until milestone 10, which the owner wants next |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |
 
 Release 1.0.0 waits for milestones 4 to 12, at the owner's wish (2026-11-26), and a play-test after each.

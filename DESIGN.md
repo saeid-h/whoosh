@@ -98,13 +98,14 @@ picture of what to do (step back, come closer, more light, turn the phone).
 
 | Screen | Notes |
 | --- | --- |
-| Hub | One large picture card per game, in a row at shoulder height; the comic book above the head |
+| Hub | One large picture card per game, four to a page in a row at shoulder height; the comic book above the head, and beside it an arrow that turns the page |
 | One or two | Two silhouettes; two players asks to turn the phone around |
 | Step in | A ring on the floor per player; locks when the upper body is seen and still |
 | Hero pick | Each player's 3D hero copies their moves |
 | Countdown, round, stars | No loading screens between them |
 | Boxing | Balloons with faces wait beside and above the player, never in front; an ink ball shakes with an arrow before it comes |
 | Running | The path's edges run beside the player; what crosses the path shows only near the feet or above the head; arrows on the edges say up, down or aside |
+| Freeze | The music stops, the hero grows with a burst behind and a ring that runs out; stars circle whoever froze |
 | Dance turns | Eyes mean watch, a dancer means you; four dots count the beats; an arrow points at whoever dances |
 | Comic panel | The panel fills with the colours just won |
 

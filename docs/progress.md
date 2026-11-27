@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `feat/m12-freeze` (milestone 12)
+
+- Freeze Party (working title): dance to your song; when it stops, strike the hero's pose. Six poses
+  in Kid, nine in Hero; a new `freeze` voice line. The hub shows four games a page.
+- Left open: a real dancer (tolerances, mirror copying), two people, the TV, the `freeze` recording,
+  the name, a play-test.
+
 ## 2026-11-26: `feat/m11-runner` (milestone 11)
 
 - Splash Dash (working title): run in place down a painted path, jump hurdles, duck bars, step round
