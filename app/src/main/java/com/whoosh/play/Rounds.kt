@@ -109,6 +109,7 @@ class Playing(private val plan: Plan) : Screen {
     private val pause = HoldTimer(Tokens.PAUSE_HOLD_S)
     private val resume = HoldTimer()
     private val home = HoldTimer()
+    private val absence = Absence(plan.people)
 
     override val lively get() = true
 
@@ -146,6 +147,7 @@ class Playing(private val plan: Plan) : Screen {
             return
         }
         val playing = round ?: return
+        absence.update(dt, players)
         playing.update(dt, players, fresh, timeNs)
         playing.stars?.let { hand.go(Result(plan, it)) }
     }
@@ -154,6 +156,7 @@ class Playing(private val plan: Plan) : Screen {
         round?.draw(players)
         val painter = hand.kit.painter
         if (paused) return drawPaused(hand, players)
+        for ((slot, at) in absence.missing()) drawComeBack(hand, at, if (slot == 0) Tokens.P1 else Tokens.P2)
         painter.disc(CORNER, 0.05f, Tokens.INK)
         for (x in listOf(-0.016f, 0.016f)) painter.rect(CORNER.x + x - 0.008f, CORNER.y - 0.022f, 0.016f, 0.044f, Tokens.PAPER)
         if (pause.part > 0f) painter.ring(CORNER, 0.062f, 0.016f, Tokens.GOOD, pause.part)
@@ -162,6 +165,16 @@ class Playing(private val plan: Plan) : Screen {
     override fun leave() {
         round?.release()
         round = null
+    }
+
+    /** A see-through figure in the player's colour, breathing where they were: their place waits. */
+    private fun drawComeBack(hand: Stagehand, shoulders: Vec2, colour: Int) {
+        val painter = hand.kit.painter
+        val faint = (colour and 0x00FFFFFF) or 0x99000000.toInt()
+        val grow = 1f + 0.08f * kotlin.math.sin(hand.now * 4f)
+        painter.disc(shoulders - Vec2(0f, 0.12f * grow), 0.06f * grow, faint)
+        painter.stick(shoulders, shoulders + Vec2(0f, 0.28f * grow), 0.11f * grow, faint)
+        painter.ring(shoulders + Vec2(0f, 0.06f), 0.24f * grow, 0.012f, Tokens.PAPER)
     }
 
     private fun drawPaused(hand: Stagehand, players: List<Player>) {
