@@ -47,6 +47,7 @@ The Persian is a draft by a machine: change the words as you like, only the file
 | `you_lead` | Show us a move! | یه حرکت نشون بده! |
 | `watch_out` | Watch out! | مواظب باش! |
 | `big_balloon` | A giant balloon! Bop it! | یه بادکنک غول! بزنش! |
+| `freeze` | Freeze! Copy me! | مجسمه! مثل من وایسا! |
 | `star_1` | A star for you! | یه ستاره برای تو! |
 | `star_2` | Two stars! | دو تا ستاره! |
 | `star_3` | Three stars! You are a hero! | سه تا ستاره! تو قهرمانی! |

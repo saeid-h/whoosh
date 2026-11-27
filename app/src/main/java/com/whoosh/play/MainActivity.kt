@@ -34,6 +34,7 @@ import com.whoosh.audio.Sounds
 import com.whoosh.audio.Voice
 import com.whoosh.beat.BeatGame
 import com.whoosh.bop.BopGame
+import com.whoosh.freeze.FreezeGame
 import com.whoosh.run.RunGame
 import com.whoosh.dance.DanceGame
 import com.whoosh.fruit.FruitGame
@@ -275,6 +276,7 @@ class MainActivity : ComponentActivity() {
             "dance" -> StepIn(Plan(GAMES[2], people, level, shelf.songs.first()))
             "bop" -> StepIn(Plan(GAMES[3], people, level))
             "run" -> StepIn(Plan(GAMES[4], people, level))
+            "freeze" -> StepIn(Plan(GAMES[5], people, level, shelf.songs.first()))
             "hero" -> PickHero(Plan(GAMES[0], people, level))
             "book" -> BookScreen()
             "result" -> Result(Plan(GAMES[0], people, level), intent.getIntExtra("stars", 3).coerceIn(1, 3))
@@ -328,7 +330,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** The family. A new game is one module and one line here. */
-private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame(), BopGame(), RunGame())
+private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame(), BopGame(), RunGame(), FreezeGame())
 
 private const val MUSIC = "music"
 private const val REMOTE = "remote"

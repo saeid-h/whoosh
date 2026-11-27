@@ -34,6 +34,7 @@ dependencies {
   implementation(project(":games:beat"))
   implementation(project(":games:bop"))
   implementation(project(":games:dance"))
+  implementation(project(":games:freeze"))
   implementation(project(":games:fruit"))
   implementation(project(":games:run"))
 
