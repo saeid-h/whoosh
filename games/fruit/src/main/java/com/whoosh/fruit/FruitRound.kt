@@ -139,10 +139,9 @@ class FruitRound(level: Level, private val people: Int, private val random: Rand
         val size = player.body.scale
         val middle = player.body.shoulders
         val side = if (random.nextBoolean()) 1f else -1f
-        val (left, right) = zones[player.slot] ?: (EDGE to Stage.WIDTH - EDGE)
+        val zone = zones[player.slot] ?: (EDGE to Stage.WIDTH - EDGE)
         val radius = size * radiusOf(kind)
-        val x = (middle.x + side * size * (0.35f + random.nextFloat() * 1.15f))
-            .coerceIn(left + radius, right - radius)
+        val x = Crowd.fit(middle.x + side * size * (0.35f + random.nextFloat() * 1.15f), zone, radius)
         val top = (middle.y + size * (0.2f - random.nextFloat() * 1.3f)).coerceIn(radius, 0.8f)
         val start = 1f + radius
         val flight = if (kind == Kind.INK) rules.flight else rules.fruitFlight

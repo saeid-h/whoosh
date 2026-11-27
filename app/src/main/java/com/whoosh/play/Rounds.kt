@@ -153,12 +153,18 @@ class Playing(private val plan: Plan) : Screen {
         }
         val playing = round ?: return
         absence.update(dt, players)
-        playing.update(dt, players, fresh, timeNs)
+        playing.update(dt, inRound(players), fresh, timeNs)
         playing.stars?.let { hand.go(Result(plan, it)) }
     }
 
+    /**
+     * When the number of players changes, the old camera's last picture is shown until the new camera
+     * sends its first, and it may hold a player the round has no room for.
+     */
+    private fun inRound(players: List<Player>) = players.filter { it.slot < plan.people }
+
     override fun draw(hand: Stagehand, players: List<Player>) {
-        round?.draw(players)
+        round?.draw(inRound(players))
         val painter = hand.kit.painter
         if (paused) return drawPaused(hand, players)
         // A party comes and goes as it likes: nobody is called back.
