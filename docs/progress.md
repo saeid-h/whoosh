@@ -7,8 +7,10 @@ served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadm
 
 - A party for up to four who come and go, in every game: colour shared among those present, parts of
   the picture that follow where players stand, players 3 and 4 in sky blue and purple, no hero picking.
-- Left open: everything on the phone (written while it was away, at the owner's wish), four real
-  people, heat with four, a play-test.
+- First party on the phone: crowded players crashed Juice Storm (fixed), and the phone reached severe
+  heat in ten minutes, so a party now tracks at half speed and severe heat slows tracking further
+  (ADR 0016).
+- Left open: four real people, heat with the new pace, a play-test.
 
 ## 2026-11-26: `feat/m9-tracking-follows-people` (milestone 9)
 

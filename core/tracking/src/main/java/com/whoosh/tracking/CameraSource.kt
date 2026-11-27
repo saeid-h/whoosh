@@ -53,7 +53,7 @@ class CameraSource(
     private var looking: Future<Pair<Framing, List<Body>>>? = null
     private var lastLookNs = 0L
     private var feed: CameraFeed? = null
-    val pace = Pace()
+    val pace = Pace(party = setup.people > 2)
     private val lock = PlayerLock(setup.people)
     private var lastNs = 0L
     @Volatile private var framing = Framing.widest(ASPECT)
@@ -197,9 +197,9 @@ class CameraSource(
         return listOf(search(0)) + others.map { it.get() }
     }
 
-    /** Starts a search of the whole picture, at most every [LOOK_NS], on a thread of its own. */
+    /** Starts a search of the whole picture, as often as [pace] allows, on a thread of its own. */
     private fun look(picture: Picture, view: Framing) {
-        if (looking != null || picture.timeNs - lastLookNs < LOOK_NS) return
+        if (looking != null || picture.timeNs - lastLookNs < pace.searchEveryNs) return
         lastLookNs = picture.timeNs
         val squares = view.squares(ASPECT)
         finders.zip(squares).forEach { (seeker, square) -> seeker.copy.take(picture, map(picture, square)) }
@@ -270,9 +270,6 @@ class CameraSource(
 
         /** Shoulder widths a follower sees round where its player was: a swing of the arm, a step. */
         const val BLINKERS = 0.6f
-
-        /** The whole picture is searched at most three times a second; each search takes about 70 ms. */
-        const val LOOK_NS = 330_000_000L
         const val HEAD = 0.5f
         const val STOP_MS = 1500L
     }

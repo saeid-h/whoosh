@@ -28,6 +28,17 @@ class PaceTest {
     }
 
     @Test
+    fun aPartyNeverGetsFullSpeed() = assertEquals(30, Pace(party = true).apply { lively = true }.handled(10, 4))
+
+    @Test
+    fun aSeverelyHotPhoneGetsAQuarterAndSearchesLess() {
+        val pace = Pace().apply { lively = true; heat = 3 }
+        assertEquals(15, pace.handled(10, 1))
+        assertEquals(1_000_000_000L, pace.searchEveryNs)
+        assertEquals(330_000_000L, Pace().apply { heat = 2 }.searchEveryNs)
+    }
+
+    @Test
     fun anEmptyRoomGetsFewAndWakesAtOnce() {
         val pace = Pace().apply { lively = true }
         pace.handled(20, 0)
