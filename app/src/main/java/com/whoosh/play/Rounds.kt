@@ -114,6 +114,8 @@ class Playing(private val plan: Plan) : Screen {
 
     override val colour: Float get() = round?.colour ?: 0f
 
+    override fun targets() = if (paused) WHEN_PAUSED else PLAYING
+
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         round = plan.game.start(hand.kit, plan.level, plan.people, System.nanoTime().toInt(), plan.song)
@@ -183,5 +185,11 @@ class Playing(private val plan: Plan) : Screen {
         const val CORNER_SIZE = 0.075f
         val RESUME = Vec2(Stage.WIDTH / 2 - 0.26f, 0.45f)
         val HOME = Vec2(Stage.WIDTH / 2 + 0.26f, 0.45f)
+
+        val PLAYING = listOf(Target(CORNER, CORNER_SIZE, Tokens.INK, PAUSE_SIGN))
+        val WHEN_PAUSED = listOf(
+            Target(RESUME, Tokens.TARGET, Tokens.PAINT[3], NEXT_SIGN),
+            Target(HOME, Tokens.TARGET, Tokens.PAINT[4], HOME_SIGN),
+        )
     }
 }

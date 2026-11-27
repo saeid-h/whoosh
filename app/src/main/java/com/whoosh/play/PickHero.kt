@@ -24,7 +24,12 @@ class PickHero(private val plan: Plan, private val slot: Int = 0) : Menu() {
             disc(h, at, Tokens.TARGET, if (hero == h.progress.hero(slot)) Tokens.GOOD else Tokens.PAINT[(i + 2) % 6])
             val body = latest?.body
             if (body != null) h.figure.draw(h.kit, hero, body, at - Vec2(0f, 0.005f), 0.15f)
-        }) { choose(it, hero) }
+        }, hero.suit, SIGNS[i]) { choose(it, hero) }
+    }
+
+    private companion object {
+        /** On the phone remote, in the order of [Hero]. */
+        val SIGNS = listOf("🦁", "🦉", "🤖", "🦕")
     }
 
     /** The hero this player had last time. */

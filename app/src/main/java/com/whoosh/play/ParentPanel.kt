@@ -42,6 +42,9 @@ data class PanelState(
     val taping: Boolean,
     val music: Boolean,
     val testBuild: Boolean,
+    /** The phone remote is wanted while the TV plays. */
+    val remote: Boolean,
+    val targets: List<Target>,
 )
 
 class PanelActions(
@@ -50,6 +53,7 @@ class PanelActions(
     val onConnectTv: () -> Unit,
     val onMirror: () -> Unit,
     val onMusic: () -> Unit,
+    val onRemote: () -> Unit,
     val onLanguage: () -> Unit,
     val onAddSong: () -> Unit,
     val onForgetSongs: () -> Unit,
@@ -64,7 +68,10 @@ class PanelActions(
     val onAllow: () -> Unit,
 )
 
-/** The phone's own screen: the stage while there is no TV, and the parent's buttons. */
+/**
+ * The phone's own screen: the stage while there is no TV, the remote with one if the parent wants it,
+ * and the parent's buttons.
+ */
 @Composable
 fun ParentPanel(state: PanelState, stage: GlStage, actions: PanelActions) {
     var open by remember { mutableStateOf(false) }
@@ -73,6 +80,8 @@ fun ParentPanel(state: PanelState, stage: GlStage, actions: PanelActions) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (state.tv == null) {
                 AndroidView({ StageView(it, stage, actions.onTap) }, Modifier.align(Alignment.Center))
+            } else if (state.remote && state.targets.isNotEmpty()) {
+                Remote(state.targets, actions.onTap, Modifier.align(Alignment.Center).fillMaxSize())
             } else {
                 Text(
                     stringResource(R.string.on_tv, state.tv),
@@ -139,6 +148,9 @@ private fun Buttons(
             if (state.tv == null) OutlinedButton(actions.onConnectTv) { Text(stringResource(R.string.connect_tv)) }
             OutlinedButton(actions.onMusic) {
                 Text(stringResource(if (state.music) R.string.music_off else R.string.music_on))
+            }
+            OutlinedButton(actions.onRemote) {
+                Text(stringResource(if (state.remote) R.string.remote_off else R.string.remote_on))
             }
             OutlinedButton(actions.onLanguage) { Text(stringResource(R.string.language)) }
             OutlinedButton(actions.onAddSong) { Text(stringResource(R.string.add_song)) }

@@ -17,9 +17,10 @@ import kotlin.random.Random
 class DanceGame : Game {
     override val title = R.string.dance_title
     override val needsSong get() = true
+    override val colour = Tokens.PAINT[3]
 
     override fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float) {
-        kit.painter.burst(at, size * 1.15f, Tokens.PAINT[3], turn = time * 0.15f)
+        kit.painter.burst(at, size * 1.15f, colour, turn = time * 0.15f)
         val pose = Move.WAVE.at(time * 1.6f)
         kit.figure.draw(kit, Hero.LION, bodyOf(pose), at + Vec2(0f, size * 0.1f), size * 1.15f, swayOf(pose))
     }

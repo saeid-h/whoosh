@@ -18,6 +18,7 @@ import kotlin.random.Random
 
 class FruitGame : Game {
     override val title = R.string.fruit_title
+    override val colour = Tokens.PAINT[4]
 
     /** Cutting takes longer than a frame may; it happens beside the drawing. */
     internal val cutter: ExecutorService = Executors.newSingleThreadExecutor()
@@ -31,7 +32,7 @@ class FruitGame : Game {
         }
 
     override fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float) {
-        kit.painter.burst(at, size * 1.15f, Tokens.PAINT[4], turn = time * 0.15f)
+        kit.painter.burst(at, size * 1.15f, colour, turn = time * 0.15f)
         kit.painter.flush()
         kit.toon.begin()
         CARD.forEachIndexed { i, kind ->

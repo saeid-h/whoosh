@@ -12,6 +12,8 @@
   </string-array>
   <string name="music_off">Game music off (keep Spotify)</string>
   <string name="music_on">Game music on</string>
+  <string name="remote_on">Remote on the phone</string>
+  <string name="remote_off">No remote on the phone</string>
   <string name="add_song">Add my song</string>
   <string name="forget_songs">Forget my songs</string>
   <string name="language">فارسی</string>

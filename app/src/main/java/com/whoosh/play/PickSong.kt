@@ -24,14 +24,14 @@ class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
                 record(h, at, RADIUS, if (gone) Tokens.QUIET else tint, if (gone) 0f else h.now)
                 val title = if (song.title.length > MAX) song.title.take(MAX - 1) + "…" else song.title
                 h.kit.say(title, at + Vec2(0f, RADIUS + 0.05f), 0.06f)
-            }) { if (!it.kit.shelf.hopeless(song)) it.go(StepIn(plan.copy(song = song))) else it.go(PickSong(plan, page)) }
+            }, tint, song.title) { if (!it.kit.shelf.hopeless(song)) it.go(StepIn(plan.copy(song = song))) else it.go(PickSong(plan, page)) }
         }
         val pages = (hand.kit.shelf.songs.size + PER_PAGE - 1) / PER_PAGE
         if (pages < 2) return records
         val arrow = Item(Spots.at(0f, Spots.HIGH), 0.085f, { h, at ->
             disc(h, at, 0.085f, Tokens.PAINT[3])
             h.kit.painter.triangle(at + Vec2(-0.03f, -0.045f), at + Vec2(0.05f, 0f), at + Vec2(-0.03f, 0.045f), Tokens.PAPER)
-        }) { it.go(PickSong(plan, (page + 1) % pages)) }
+        }, Tokens.PAINT[3], NEXT_SIGN) { it.go(PickSong(plan, (page + 1) % pages)) }
         return records + arrow
     }
 

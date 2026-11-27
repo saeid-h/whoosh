@@ -21,6 +21,7 @@ import kotlin.random.Random
 
 class BopGame : Game {
     override val title = R.string.bop_title
+    override val colour = Tokens.PAINT[1]
 
     // Made on first use: solids need the drawing thread.
     private val balloons = HashMap<Int, Solid>()
@@ -31,7 +32,7 @@ class BopGame : Game {
     internal fun giant(): Solid = giant ?: Solid(Packed(shape(BLOT))).also { giant = it }
 
     override fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float) {
-        kit.painter.burst(at, size * 1.15f, Tokens.PAINT[1], turn = time * 0.15f)
+        kit.painter.burst(at, size * 1.15f, colour, turn = time * 0.15f)
         kit.painter.flush()
         val bop = sin(time * 3f).coerceAtLeast(0f)
         kit.toon.begin()

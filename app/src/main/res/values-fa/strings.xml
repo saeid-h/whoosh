@@ -12,6 +12,8 @@
   </string-array>
   <string name="music_off">خاموش کردن موسیقی بازی (پخش اسپاتیفای بماند)</string>
   <string name="music_on">روشن کردن موسیقی بازی</string>
+  <string name="remote_on">کنترل روی گوشی</string>
+  <string name="remote_off">بدون کنترل روی گوشی</string>
   <string name="add_song">افزودن آهنگ من</string>
   <string name="forget_songs">حذف آهنگ‌های من از فهرست</string>
   <string name="language">English</string>

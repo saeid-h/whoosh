@@ -40,6 +40,9 @@ interface Game {
     /** [title] is a string resource. */
     val title: Int
 
+    /** The colour of its card, which the phone remote shows too. */
+    val colour: Int
+
     fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float)
 
     /** Whether a song is chosen before a round. */

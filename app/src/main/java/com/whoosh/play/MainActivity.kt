@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
     private var taping by mutableStateOf(false)
     @Volatile private var delayMs = 0
     private var musicOn by mutableStateOf(true)
+    private var remoteOn by mutableStateOf(false)
+    private var targets by mutableStateOf(emptyList<Target>())
     private val settings by lazy { getSharedPreferences("whoosh", MODE_PRIVATE) }
 
     private val power by lazy { getSystemService(PowerManager::class.java) }
@@ -100,6 +102,7 @@ class MainActivity : ComponentActivity() {
         deck.muted = quiet
         musicOn = settings.getBoolean(MUSIC, true) && !quiet
         music.on = musicOn
+        remoteOn = settings.getBoolean(REMOTE, false)
         mirror = newMirror()
         scene = WhooshScene(
             face = checkNotNull(ResourcesCompat.getFont(this, font)),
@@ -120,6 +123,7 @@ class MainActivity : ComponentActivity() {
             onMusic = { mood -> runOnUiThread { music.play(mood) } },
             isDark = { session.dark },
             onLively = { lively -> runOnUiThread { session.lively = lively } },
+            onTargets = { now -> runOnUiThread { targets = now } },
         )
         stage = GlStage(scene)
         session = Session(this, scene::offer) { runOnUiThread { problem = it } }
@@ -132,7 +136,7 @@ class MainActivity : ComponentActivity() {
         allowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         setContent {
             ParentPanel(
-                PanelState(choice, allowed, problem, tvName, lag, taping, musicOn, debuggable),
+                PanelState(choice, allowed, problem, tvName, lag, taping, musicOn, debuggable, remoteOn, targets),
                 stage,
                 PanelActions(
                     onTap = scene::tap,
@@ -140,6 +144,7 @@ class MainActivity : ComponentActivity() {
                     onConnectTv = ::connectTv,
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onMusic = ::toggleMusic,
+                    onRemote = ::toggleRemote,
                     onLanguage = ::switchLanguage,
                     onAddSong = { pickSong.launch(arrayOf("audio/*")) },
                     onForgetSongs = shelf::removeOwn,
@@ -234,6 +239,11 @@ class MainActivity : ComponentActivity() {
         settings.edit { putBoolean(MUSIC, musicOn) }
     }
 
+    private fun toggleRemote() {
+        remoteOn = !remoteOn
+        settings.edit { putBoolean(REMOTE, remoteOn) }
+    }
+
     /** Measured per output. Until then a guess, which the beat game's wide Kid window forgives. */
     private fun storedDelay(): Int =
         settings.getInt(DELAY + (tvName ?: "phone"), if (tvName == null) GUESS_PHONE_MS else GUESS_TV_MS)
@@ -319,6 +329,7 @@ class MainActivity : ComponentActivity() {
 private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame(), BopGame())
 
 private const val MUSIC = "music"
+private const val REMOTE = "remote"
 private const val DELAY = "delay:"
 private const val GUESS_PHONE_MS = 120
 private const val GUESS_TV_MS = 300

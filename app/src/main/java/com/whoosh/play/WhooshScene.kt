@@ -63,8 +63,17 @@ class Stagehand(
     fun music(mood: Mood?) = scene.onMusic(mood)
 }
 
+/**
+ * Something on the stage that a touch chooses, as the phone remote shows it. [label] is a word or a
+ * sign that tells it apart where the colour does not.
+ */
+data class Target(val at: Vec2, val radius: Float, val colour: Int, val label: String? = null)
+
 /** One thing on the stage at a time. */
 interface Screen {
+    /** What a touch on the phone remote can choose now. */
+    fun targets(): List<Target> = emptyList()
+
     /** Needs full-speed tracking. */
     val lively: Boolean get() = false
 
@@ -101,6 +110,7 @@ class WhooshScene(
     internal val onMusic: (Mood?) -> Unit,
     internal val isDark: () -> Boolean,
     private val onLively: (Boolean) -> Unit,
+    private val onTargets: (List<Target>) -> Unit,
 ) : GlScene {
     private lateinit var textures: PictureTextures
     private lateinit var comic: ComicPass
@@ -116,6 +126,7 @@ class WhooshScene(
     private val retired = ArrayDeque<Seen>()
     private var screen: Screen? = null
     private var next: Screen? = null
+    private var targets = emptyList<Target>()
 
     private val gaps = Timings()
     private val work = Timings()
@@ -178,6 +189,12 @@ class WhooshScene(
         val time = shown?.tracked?.timeNs ?: 0L
         GLES30.glViewport(0, 0, width, height)
         screen?.update(hand, step, players, fresh, time, taps.poll())
+        // The remote is told only of changes: a new screen, a pause.
+        val now = screen?.targets().orEmpty()
+        if (now != targets) {
+            targets = now
+            onTargets(now)
+        }
 
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         val seen = shown

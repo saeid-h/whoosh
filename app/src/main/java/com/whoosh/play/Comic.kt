@@ -171,7 +171,7 @@ class BookScreen : Menu() {
 
     // Home above the head, like every choice; the pages, which are only looked at, sit below it.
     override fun items(hand: Stagehand) = listOf(
-        Item(Spots.at(0f, HOME_Y), 0.085f, { h, at -> disc(h, at, 0.085f, Tokens.PAINT[4]); home(h, at, 0.65f) }) { it.go(Hub()) },
+        Item(Spots.at(0f, HOME_Y), 0.085f, { h, at -> disc(h, at, 0.085f, Tokens.PAINT[4]); home(h, at, 0.65f) }, Tokens.PAINT[4], HOME_SIGN) { it.go(Hub()) },
     )
 
     override fun drawExtra(hand: Stagehand, players: List<com.whoosh.game.Player>) {

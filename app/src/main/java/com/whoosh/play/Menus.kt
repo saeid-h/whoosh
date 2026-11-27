@@ -50,12 +50,16 @@ abstract class Menu : Screen {
         val at: Vec2,
         val radius: Float,
         val draw: (Stagehand, Vec2) -> Unit,
+        /** How the phone remote shows it: the colour it has on the stage, and a word or sign. */
+        val tint: Int = Tokens.QUIET,
+        val label: String? = null,
         val choose: (Stagehand) -> Unit,
     ) {
         val timer = HoldTimer()
     }
 
     private var items = emptyList<Item>()
+    private var remote = emptyList<Target>()
     private var fallback: Int? = null
     private val auto = AutoChoice()
 
@@ -82,7 +86,10 @@ abstract class Menu : Screen {
         hand.kit.paint.clear()
         items = items(hand)
         fallback = default(hand)
+        remote = items.map { Target(it.at, it.radius, it.tint, it.label) }
     }
+
+    override fun targets() = remote
 
     override fun update(
         hand: Stagehand, dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long, tap: Vec2?,
@@ -167,14 +174,14 @@ class Hub : Menu() {
                 h.kit.painter.rect(at.x + (if (side < 0) -0.074f else 0.003f) * k, at.y - 0.055f * k, 0.071f * k, 0.11f * k, Tokens.INK)
                 h.kit.painter.rect(at.x + (if (side < 0) -0.068f else 0.009f) * k, at.y - 0.049f * k, 0.059f * k, 0.098f * k, Tokens.PAPER)
             }
-        }) { it.go(BookScreen()) }
+        }, Tokens.PAINT[2], BOOK_SIGN) { it.go(BookScreen()) }
         // One row at shoulder height: a second row would be down at the waist. The outer cards may
         // take a step.
         return hand.games.mapIndexed { i, game ->
             Item(Spots.at(Spots.FOUR[i], Spots.LEVEL), CARD, { h, at ->
                 game.drawCard(h.kit, at, CARD, h.now)
                 h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.05f), 0.08f)
-            }) { it.go(HowMany(Plan(game))) }
+            }, game.colour, hand.title(game.title)) { it.go(HowMany(Plan(game))) }
         } + book
     }
 
@@ -183,6 +190,13 @@ class Hub : Menu() {
         const val BOOK = 0.11f
     }
 }
+
+/** Signs on the phone remote, the same in every language. */
+const val BOOK_SIGN = "📖"
+const val HOME_SIGN = "⌂"
+const val AGAIN_SIGN = "↻"
+const val NEXT_SIGN = "▶"
+const val PAUSE_SIGN = "II"
 
 class HowMany(private val plan: Plan) : Menu() {
     override fun enter(hand: Stagehand) {
@@ -194,12 +208,12 @@ class HowMany(private val plan: Plan) : Menu() {
         Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             person(h, at, 0.13f, Tokens.P1)
-        }) { choose(it, 1) },
+        }, Tokens.PAINT[4], "1") { choose(it, 1) },
         Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
             person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
-        }) { choose(it, 2) },
+        }, Tokens.PAINT[3], "2") { choose(it, 2) },
     )
 
     override fun default(hand: Stagehand) = hand.lastPeople - 1
@@ -227,11 +241,11 @@ class Difficulty(private val plan: Plan) : Menu() {
         Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[2])
             h.kit.painter.star(at, 0.075f, Tokens.PAPER)
-        }) { next(it, Level.KID) },
+        }, Tokens.PAINT[2], "★") { next(it, Level.KID) },
         Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             h.kit.painter.burst(at, Tokens.TARGET * 1.15f, Tokens.P1)
             repeat(3) { i -> h.kit.painter.heart(at + Vec2((i - 1) * 0.07f, 0f), 0.024f, Tokens.PAPER) }
-        }) { next(it, Level.HERO) },
+        }, Tokens.P1, "♥♥♥") { next(it, Level.HERO) },
     )
 }
 
@@ -255,11 +269,11 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             h.kit.painter.ring(at, 0.06f, 0.026f, Tokens.PAPER, 0.8f)
             h.kit.painter.triangle(at + Vec2(-0.095f, -0.03f), at + Vec2(-0.02f, -0.03f), at + Vec2(-0.06f, -0.085f), Tokens.PAPER)
-        }) { it.go(if (plan.game.needsSong) PickSong(plan) else StepIn(plan)) },
+        }, Tokens.PAINT[3], AGAIN_SIGN) { it.go(if (plan.game.needsSong) PickSong(plan) else StepIn(plan)) },
         Item(Spots.at(AGAIN_HOME, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             home(h, at)
-        }) { it.go(Hub()) },
+        }, Tokens.PAINT[4], HOME_SIGN) { it.go(Hub()) },
     )
 
     override fun update(
