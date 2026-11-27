@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `fix/m7-menus-and-defaults` (milestone 7)
+
+- Menus stand still in fixed places at shoulder height and above; the rear camera stays after two
+  players; how many, level, hero and song take their default after 10 s.
+- Left open: the places tuned with a real child, the camera after a real two-player round, the
+  shrinking ring seen on the phone, the TV, a play-test.
+
 ## 2026-11-25: `feat/hero-swords` (milestone 2)
 
 - A toy sword for each hero in Juice Storm; it cuts fruit beyond the hand, ink only meets the hand.
