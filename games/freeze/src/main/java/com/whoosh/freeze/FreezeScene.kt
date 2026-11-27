@@ -162,9 +162,11 @@ internal class FreezeScene(
         val wanted = round.pose
         if (round.freezing && wanted != null) {
             val size = small * FROZEN_GROWS * pop(clock - frozeAt, 0.25f)
-            kit.painter.burst(at + Vec2(0f, size * 0.1f), size * 0.8f, Tokens.GOOD, 14, clock * 0.2f)
-            kit.painter.ring(at + Vec2(0f, size * 0.1f), size * 0.86f, 0.016f, Tokens.INK, round.window)
-            kit.figure.draw(kit, kit.hero(0), bodyOf(wanted), at, size)
+            // Kept inside the picture, and the ring short of the player beside it.
+            val middle = Vec2(at.x.coerceIn(size * BURST + EDGE, Stage.WIDTH - size * BURST - EDGE), at.y)
+            kit.painter.burst(middle + Vec2(0f, size * 0.1f), size * BURST, Tokens.GOOD, 14, clock * 0.2f)
+            kit.painter.ring(middle + Vec2(0f, size * 0.1f), size * BURST, 0.016f, Tokens.INK, round.window)
+            kit.figure.draw(kit, kit.hero(0), bodyOf(wanted), middle, size)
             return
         }
         val (index, phase) = beat()
@@ -208,7 +210,9 @@ internal class FreezeScene(
         const val SHOUT_S = 0.8f
         const val HEIGHT = 0.40f
         const val HEIGHT_OF_MORE = 0.27f
-        const val FROZEN_GROWS = 1.25f
+        const val FROZEN_GROWS = 1.1f
+        const val BURST = 0.7f
+        const val EDGE = 0.04f
         const val SIDE = 0.34f
         const val MIDDLE = 0.5f
 
