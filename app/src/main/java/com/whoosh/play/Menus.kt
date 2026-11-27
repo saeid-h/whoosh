@@ -149,8 +149,8 @@ data class Plan(val game: Game, val people: Int = 1, val level: Level = Level.KI
 
 /** The family of games. */
 class Hub : Menu() {
+    // The camera stays as it is: after two players it is still turned round, until one is chosen.
     override fun enter(hand: Stagehand) {
-        hand.setPeople(1)
         hand.music(Mood.HUB)
         hand.kit.voice.say(Line.WELCOME)
         super.enter(hand)
