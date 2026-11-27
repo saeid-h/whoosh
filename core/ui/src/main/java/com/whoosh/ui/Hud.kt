@@ -9,11 +9,12 @@ class Hud(private val kit: Kit, private val steps: List<Float>) {
     fun draw(score: IntArray, colour: Float, shownColour: Float, timeLeft: Float, hearts: Int) {
         val p = kit.painter
         for (slot in score.indices) {
-            val tint = if (slot == 0) Tokens.P1 else Tokens.P2
-            val x = if (slot == 0) 0.13f else Stage.WIDTH - 0.13f
-            p.disc(Vec2(x, 0.11f), 0.073f, Tokens.INK)
-            p.disc(Vec2(x, 0.11f), 0.064f, tint)
-            kit.say(score[slot].toString(), Vec2(x, 0.11f), 0.1f)
+            // In a party, a third and fourth score show once those players have scored.
+            if (slot >= 2 && score[slot] == 0) continue
+            val at = Vec2(SCORE_X[slot], 0.11f)
+            p.disc(at, 0.073f, Tokens.INK)
+            p.disc(at, 0.064f, Tokens.player(slot))
+            kit.say(score[slot].toString(), at, 0.1f)
         }
         val left = Stage.WIDTH / 2 - BAR / 2
         p.rect(left - 0.008f, 0.052f, BAR + 0.016f, 0.056f, Tokens.INK)
@@ -35,5 +36,8 @@ class Hud(private val kit: Kit, private val steps: List<Float>) {
 
     private companion object {
         const val BAR = 0.66f
+
+        /** Players 1 and 2 in the corners, 3 and 4 beside them. */
+        val SCORE_X = floatArrayOf(0.13f, Stage.WIDTH - 0.13f, 0.29f, Stage.WIDTH - 0.29f)
     }
 }

@@ -10,6 +10,11 @@ object Tokens {
 
     const val P1 = 0xFFE5342E.toInt()
     const val P2 = 0xFF1FA65A.toInt()
+    const val P3 = 0xFF2CB5E0.toInt()
+    const val P4 = 0xFFB14FD8.toInt()
+
+    /** The colour of the player in [slot]: up to four in a party. */
+    fun player(slot: Int) = intArrayOf(P1, P2, P3, P4)[slot.coerceIn(0, 3)]
 
     const val GOOD = 0xFFFFCF2E.toInt()
     const val QUIET = 0xFF9A93A8.toInt()
