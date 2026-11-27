@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `feat/m10-party-mode` (milestone 10)
+
+- A party for up to four who come and go, in every game: colour shared among those present, parts of
+  the picture that follow where players stand, players 3 and 4 in sky blue and purple, no hero picking.
+- Left open: everything on the phone (written while it was away, at the owner's wish), four real
+  people, heat with four, a play-test.
+
 ## 2026-11-26: `feat/m9-tracking-follows-people` (milestone 9)
 
 - Each player has a follower around where they were; the whole picture is searched only while somebody

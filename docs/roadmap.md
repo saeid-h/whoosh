@@ -15,9 +15,9 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 7 | Menus and defaults | Menus stand still in fixed places at shoulder height and above; the rear camera stays after two players; defaults take themselves after 10 s | built; needs a play-test |
 | 8 | Phone remote | A parent setting, off by default, shows the menu's choices on the phone while the TV plays | built; needs a play-test |
 | 9 | Tracking follows people | A newcomer never takes over a player; a hero stays with its player across sides; measured before it is built | built; needs a test with real people |
-| 10 | Party mode | Up to four players join and leave during a round, in every game | planned |
-| 11 | Runner game | Run in place; jump, duck and lean past things; one to four players | built; needs a play-test; one or two players until milestone 10 |
-| 12 | Freeze dance | Dance to a song; when it stops, strike the hero's silly pose, never hold it; one to four players; the hub turns pages | built; needs a play-test; one or two players until milestone 10, which the owner wants next |
+| 10 | Party mode | Up to four players join and leave during a round, in every game | built; needs a test with four people; not yet seen on the phone |
+| 11 | Runner game | Run in place; jump, duck and lean past things; one to four players | built; needs a play-test |
+| 12 | Freeze dance | Dance to a song; when it stops, strike the hero's silly pose, never hold it; one to four players; the hub turns pages | built; needs a play-test; not yet seen on the phone |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |
 
 Release 1.0.0 waits for milestones 4 to 12, at the owner's wish (2026-11-26), and a play-test after each.

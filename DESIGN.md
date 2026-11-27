@@ -38,7 +38,7 @@ level, mode, tune or look.
 | --- | --- |
 | `ink`, `paper` | Lines, and the black-and-white world |
 | `left`, `right` | The player's left hand is blue, the right hand orange, everywhere; always paired with a shape (circle for left, diamond for right) |
-| `p1`, `p2` | Player 1 and player 2, taken from their hero |
+| `p1` to `p4` | Players 1 to 4 (3 and 4 only in a party): red, green, sky blue, purple |
 | `good`, `quiet` | Reward, and a calm miss |
 | `paint1` to `paint6` | Fruit and paint colours |
 
@@ -99,7 +99,7 @@ picture of what to do (step back, come closer, more light, turn the phone).
 | Screen | Notes |
 | --- | --- |
 | Hub | One large picture card per game, four to a page in a row at shoulder height; the comic book above the head, and beside it an arrow that turns the page |
-| One or two | Two silhouettes; two players asks to turn the phone around |
+| One, two or a party | One silhouette, two, or a crowd of four; two players and a party ask to turn the phone around; a party picks no heroes |
 | Step in | A ring on the floor per player; locks when the upper body is seen and still |
 | Hero pick | Each player's 3D hero copies their moves |
 | Countdown, round, stars | No loading screens between them |

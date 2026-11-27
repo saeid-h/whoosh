@@ -17,6 +17,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0010](0010-boxing-beside-and-above.md) | Boxing: balloons beside and above, and balls to dodge | accepted |
 | [0011](0011-phone-remote.md) | A remote on the phone while the TV plays | accepted |
 | [0012](0012-follow-each-player.md) | Follow each player; search the whole picture only for who is missing | accepted |
+| [0013](0013-party-mode.md) | Party mode: up to four, who come and go | accepted |
 | [0014](0014-running-by-height-and-place.md) | Running: judged by height and place against how the player stands | accepted |
 | [0015](0015-freeze-dance.md) | Freeze dance: poses struck, never held | accepted |
 
