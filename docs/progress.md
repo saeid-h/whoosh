@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `feat/m8-phone-remote` (milestone 8)
+
+- A parent setting, off by default, shows the TV's choices on the phone to touch: menus, pause, resume
+  and home. Seen working over Smart View on the Roku TV.
+- Left open: the game cards' colours on the remote (seen grey before the change, not after), heat over
+  a long session with the remote on, a play-test.
+
 ## 2026-11-26: `fix/m7-menus-and-defaults` (milestone 7)
 
 - Menus stand still in fixed places at shoulder height and above; the rear camera stays after two

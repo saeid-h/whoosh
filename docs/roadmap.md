@@ -12,8 +12,8 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 4 | Heroes, comic, voice | Four heroes, comic pages, recorded voice, English and Persian, credits; release 1.0.0 | merged; needs the recordings and a play-test before 1.0.0, which also waits for milestones 5 and 6 |
 | 5 | Dance game | A child copies, dances along and dances freely, alone and with a parent; part of 1.0.0 at the owner's wish | merged; needs a play-test |
 | 6 | Boxing game | Bop a silly balloon sideways and upwards, dodge, combos; alone and with a parent; part of 1.0.0 at the owner's wish | built; needs a play-test |
-| 7 | Menus and defaults | Menus stand still in fixed places at shoulder height and above; the rear camera stays after two players; defaults take themselves after 10 s | in progress |
-| 8 | Phone remote | A parent setting, off by default, shows the menu's choices on the phone while the TV plays | planned |
+| 7 | Menus and defaults | Menus stand still in fixed places at shoulder height and above; the rear camera stays after two players; defaults take themselves after 10 s | built; needs a play-test |
+| 8 | Phone remote | A parent setting, off by default, shows the menu's choices on the phone while the TV plays | built; needs a play-test |
 | 9 | Tracking follows people | A newcomer never takes over a player; a hero stays with its player across sides; measured before it is built | planned |
 | 10 | Party mode | Up to four players join and leave during a round, in every game | planned |
 | 11 | Runner game | Run in place; jump, duck and lean past things; one to four players | planned |

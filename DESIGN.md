@@ -112,6 +112,9 @@ picture of what to do (step back, come closer, more light, turn the phone).
 On the phone, by touch, in plain Material 3: volumes, music choice, language, levels, connecting a TV, TV test, songs
 from the phone, credits, delete recordings. Dim while a game runs on the TV.
 
+With the remote setting on (off by default) and a TV connected, the phone shows the TV's choices as
+circles in the same places and colours, with a sign or name. Touching one chooses it (ADR 0011).
+
 ## Motion and safety
 
 - No full-screen flash faster than three per second, and no strobing patterns.
