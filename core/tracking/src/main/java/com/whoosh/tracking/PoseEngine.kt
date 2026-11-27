@@ -16,10 +16,11 @@ import com.whoosh.game.Vec2
 import java.nio.ByteBuffer
 
 /**
- * Finds one person. It blocks until the body in this very picture is known. MediaPipe's own
- * several-person mode is not used: it searches the whole picture whenever someone is missing.
+ * Finds one person, or up to [people]. It blocks until the bodies in this very picture are known.
+ * MediaPipe's several-person mode searches the whole picture whenever someone is missing, so it suits
+ * only a slow search for who is there, not following players picture by picture.
  */
-class PoseEngine(context: Context, val cutOut: Boolean = false) : AutoCloseable {
+class PoseEngine(context: Context, val cutOut: Boolean = false, private val people: Int = 1) : AutoCloseable {
     private val landmarker: PoseLandmarker
     private var lastMs = 0L
     private var onGpu = true
@@ -46,7 +47,7 @@ class PoseEngine(context: Context, val cutOut: Boolean = false) : AutoCloseable 
                 PoseLandmarker.PoseLandmarkerOptions.builder()
                     .setBaseOptions(base.build())
                     .setRunningMode(RunningMode.VIDEO)
-                    .setNumPoses(1)
+                    .setNumPoses(people)
                     .setOutputSegmentationMasks(cutOut)
                     .build(),
             ).also { Log.i(TAG, "pose on $delegate") }
@@ -62,7 +63,16 @@ class PoseEngine(context: Context, val cutOut: Boolean = false) : AutoCloseable 
         height: Int,
         timeNs: Long,
         place: (Float, Float) -> Vec2,
-    ): Body? {
+    ): Body? = findAll(rgba, width, height, timeNs, place).firstOrNull()
+
+    /** Everyone found, up to [people]. */
+    fun findAll(
+        rgba: ByteBuffer,
+        width: Int,
+        height: Int,
+        timeNs: Long,
+        place: (Float, Float) -> Vec2,
+    ): List<Body> {
         rgba.rewind()
         val image = ByteBufferImageBuilder(rgba, width, height, MPImage.IMAGE_FORMAT_RGBA).build()
         // MediaPipe refuses a time that does not grow.
@@ -71,7 +81,7 @@ class PoseEngine(context: Context, val cutOut: Boolean = false) : AutoCloseable 
         if (cutOut && onGpu) {
             mask = result.segmentationMasks().orElse(null)?.firstOrNull()?.let(ByteBufferExtractor::extract)
         }
-        return result.landmarks().firstOrNull { it.size == Joint.COUNT }?.let { points ->
+        return result.landmarks().filter { it.size == Joint.COUNT }.map { points ->
             Body(points.map { Point(place(it.x(), it.y()), it.visibility().orElse(1f)) })
         }
     }
