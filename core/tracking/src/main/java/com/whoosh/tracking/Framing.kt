@@ -47,6 +47,23 @@ data class Framing(val left: Float, val top: Float, val width: Float, val height
         )
     }
 
+    /**
+     * The part of [crop] its follower may see, as fractions of [crop]: around where [body] was in this
+     * view, with [margin] shoulder widths all round for the arms and a step. The rest is greyed out, so
+     * that someone beside the player is not there for the follower to take (ADR 0012).
+     */
+    fun keep(body: Body, crop: Framing, margin: Float): Box {
+        val corners = body.points.map { toCamera(it.at) }
+        val padX = body.scale * margin * width / Stage.WIDTH
+        val padY = body.scale * margin * height
+        fun x(at: Float) = ((at - crop.left) / crop.width).coerceIn(0f, 1f)
+        fun y(at: Float) = ((at - crop.top) / crop.height).coerceIn(0f, 1f)
+        return Box(
+            x(corners.minOf { it.x } - padX), y(corners.minOf { it.y } - padY),
+            x(corners.maxOf { it.x } + padX), y(corners.maxOf { it.y } + padY),
+        )
+    }
+
     companion object {
         /**
          * A follower's square is this much bigger than the body, arms included. A body with its arms

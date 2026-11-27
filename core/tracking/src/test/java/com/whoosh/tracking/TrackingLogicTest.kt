@@ -83,6 +83,35 @@ class TrackingLogicTest {
     }
 
     @Test
+    fun aHelperRightBesideThePlayerIsNotTaken() {
+        val lock = PlayerLock(1)
+        val size = 0.2f
+        lock.update(emptyList(), listOf(person(0.8f, size = size)), dt)
+        // The follower switches to someone of the same size a little over a shoulder width away.
+        val beside = person(0.8f + size * 1.2f, size = size)
+        assertTrue(lock.update(listOf(beside), null, dt).isEmpty())
+        // While the player is hidden a moment, the search sees only the helper: still not taken.
+        repeat(8) { assertTrue(lock.update(listOf(null), listOf(beside), dt).isEmpty()) }
+        val players = lock.update(listOf(person(0.81f, size = size)), listOf(beside), dt)
+        assertEquals("the player again", 0.81f, players.single().body.shoulders.x, 0.03f)
+    }
+
+    @Test
+    fun aFollowerFollowsAQuickStep() {
+        val lock = PlayerLock(1)
+        lock.update(emptyList(), listOf(person(0.8f)), dt)
+        // Half a shoulder width in one picture, about 10 cm: a hop or a lean.
+        assertEquals(1, lock.update(listOf(person(0.9f)), null, dt).size)
+    }
+
+    @Test
+    fun someoneMuchBiggerOrSmallerIsNotThePlayer() {
+        val lock = PlayerLock(1)
+        lock.update(emptyList(), listOf(person(0.8f, size = 0.14f)), dt)
+        assertTrue(lock.update(listOf(person(0.8f, size = 0.22f)), null, dt).isEmpty())
+    }
+
+    @Test
     fun aFollowerThatJumpsToSomeoneElseIsNotBelieved() {
         val lock = PlayerLock(1)
         lock.update(emptyList(), listOf(person(0.5f)), dt)
@@ -161,6 +190,39 @@ class TrackingLogicTest {
         assertTrue(framing.top < 0.2f)
         assertTrue(framing.top >= 0f)
         assertTrue(framing.top + framing.height <= 1.0001f)
+    }
+
+    @Test
+    fun aFollowerSeesOnlyAroundItsPlayer() {
+        val view = Framing.widest(4f / 3)
+        val player = person(0.7f, size = 0.15f)
+        val crop = view.follow(player, 4f / 3)
+        val keep = view.keep(player, crop, 0.6f)
+        fun inCrop(at: Vec2): Vec2 {
+            val c = view.toCamera(at)
+            return Vec2((c.x - crop.left) / crop.width, (c.y - crop.top) / crop.height)
+        }
+        val shoulders = inCrop(player.shoulders)
+        assertTrue("the player is seen", shoulders.x in keep.left..keep.right && shoulders.y in keep.top..keep.bottom)
+        // Someone two shoulder widths beside them is in the follower's square, but greyed out.
+        val helper = inCrop(Vec2(0.7f + 0.15f * 2.2f, player.shoulders.y))
+        assertTrue("the helper is in the square", helper.x in 0f..1f)
+        assertTrue("the helper is hidden", helper.x !in keep.left..keep.right)
+    }
+
+    @Test
+    fun blinkersGreyEverythingButWhatIsKept() {
+        val width = 8
+        val height = 6
+        val pixels = java.nio.ByteBuffer.allocate(width * height * 4)
+        repeat(width * height * 4) { pixels.put(it, 7) }
+        Blinkers.cover(pixels, width, height, Box(0.25f, 0.5f, 0.75f, 1f))
+        fun red(x: Int, y: Int) = pixels.get((y * width + x) * 4)
+        assertEquals(7.toByte(), red(3, 4))
+        assertEquals(0x80.toByte(), red(0, 4))
+        assertEquals(0x80.toByte(), red(7, 5))
+        assertEquals(0x80.toByte(), red(3, 0))
+        assertEquals(0, pixels.position())
     }
 
     @Test

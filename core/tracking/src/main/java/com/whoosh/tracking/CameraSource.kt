@@ -179,7 +179,13 @@ class CameraSource(
     private fun follow(picture: Picture, view: Framing): List<Body?> {
         // Around where each was, in the view they were seen in: a new framing must not move them.
         crops = List(setup.people) { i -> lock.last(i)?.let { lastView.follow(it, ASPECT) } }
-        crops.forEachIndexed { i, crop -> if (crop != null) followers[i].copy.take(picture, map(picture, crop)) }
+        crops.forEachIndexed { i, crop ->
+            val body = lock.last(i)
+            if (crop == null || body == null) return@forEachIndexed
+            val copy = followers[i].copy
+            copy.take(picture, map(picture, crop))
+            Blinkers.cover(copy.pixels, copy.width, copy.height, lastView.keep(body, crop, BLINKERS))
+        }
         fun search(i: Int): Body? {
             val crop = crops[i] ?: return null
             val copy = followers[i].copy
@@ -261,6 +267,9 @@ class CameraSource(
         /** Side of each small copy: the model looks at 256 by 256 anyway. */
         const val COPY = 256
         const val MOST_FOUND = 4
+
+        /** Shoulder widths a follower sees round where its player was: a swing of the arm, a step. */
+        const val BLINKERS = 0.6f
 
         /** The whole picture is searched at most three times a second; each search takes about 70 ms. */
         const val LOOK_NS = 330_000_000L

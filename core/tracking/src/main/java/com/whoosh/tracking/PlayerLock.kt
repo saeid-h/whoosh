@@ -40,14 +40,19 @@ class PlayerLock(val wanted: Int) {
         val matched = arrayOfNulls<Body>(wanted)
         slots.forEachIndexed { i, slot ->
             val body = followed.getOrNull(i)?.takeIf(::usable) ?: return@forEachIndexed
-            if (slot != null && cost(slot.body, body) <= MAX_JUMP) matched[i] = body
+            // No further than a person moves in the time, and of the same size: a jump to someone
+            // beside the player is not believed.
+            val reach = (STEP + SPEED * (dt + (slot?.lostFor ?: 0f))).coerceAtMost(MAX_JUMP)
+            if (slot != null && sameSize(slot.body, body) && moved(slot.body, body) <= reach) matched[i] = body
         }
         dropTwins(matched)
         if (found != null) {
             val free = distinct(found.filter(::usable))
                 .filter { body -> matched.none { it != null && twins(it, body) } }
                 .toMutableList()
-            refind(free, matched)
+            // With followers, a player lost only a moment is left to their follower, which still looks
+            // where they were: anyone else the search finds might just be standing beside them.
+            refind(free, matched, after = if (followed.isEmpty()) 0f else REFIND_AFTER_S)
             if (slots.none { it != null }) {
                 seat(free.sortedByDescending(::standing).take(wanted).sortedBy { it.shoulders.x }, matched)
             } else {
@@ -69,9 +74,9 @@ class PlayerLock(val wanted: Int) {
     }
 
     /** A lost player is taken back only near where they were, by a body of their size. */
-    private fun refind(free: MutableList<Body>, matched: Array<Body?>) {
+    private fun refind(free: MutableList<Body>, matched: Array<Body?>, after: Float) {
         val pairs = slots.flatMapIndexed { i, slot ->
-            if (slot == null || matched[i] != null) emptyList()
+            if (slot == null || matched[i] != null || slot.lostFor < after) emptyList()
             else free.filter { sameSize(slot.body, it) }.map { Triple(i, it, cost(slot.body, it)) }
         }
         for ((i, body, cost) in pairs.sortedBy { it.third }) {
@@ -129,18 +134,30 @@ class PlayerLock(val wanted: Int) {
 
     private fun standing(b: Body) = b.scale - 0.15f * abs(b.shoulders.x / Stage.WIDTH - 0.5f)
 
-    private fun cost(a: Body, b: Body) =
-        (a.shoulders - b.shoulders).length / a.scale + abs(a.scale - b.scale) / a.scale
+    private fun cost(a: Body, b: Body) = moved(a, b) + abs(a.scale - b.scale) / a.scale
+
+    /** How far the shoulders went, in shoulder widths. */
+    private fun moved(a: Body, b: Body) = (a.shoulders - b.shoulders).length / a.scale
 
     private companion object {
         const val TWIN = 0.5f
         const val MAX_JUMP = 1.6f
 
-        /** How much further, in shoulder widths, a lost player may have gone for each second lost. */
-        const val REACH_PER_S = 3f
+        /**
+         * From one picture to the next a follower's player moves at most this many shoulder widths, and
+         * this many more a second: a quick step, not the half metre to someone standing beside them.
+         */
+        const val STEP = 0.5f
+        const val SPEED = 5f
 
-        /** A lost player found again is no more than this much bigger or smaller. */
-        const val SIZE_RATIO = 1.4f
+        /** How much further, in shoulder widths, a lost player may have gone for each second lost. */
+        const val REACH_PER_S = 1.5f
+
+        /** Lost for less than this, a player is left to their follower to find again. */
+        const val REFIND_AFTER_S = 0.4f
+
+        /** A player is no more than this much bigger or smaller than a moment ago. */
+        const val SIZE_RATIO = 1.25f
         const val JOIN_SIZE = 0.5f
         const val FORGET_S = 2f
     }
