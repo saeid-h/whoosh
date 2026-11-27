@@ -38,6 +38,9 @@ object Spots {
     /** Four across, from the middle. */
     val FOUR = floatArrayOf(-0.57f, -0.19f, 0.19f, 0.57f)
 
+    /** Five across, from the middle: closer together, for smaller pictures. */
+    val FIVE = floatArrayOf(-0.64f, -0.32f, 0f, 0.32f, 0.64f)
+
     /** Two across, from the middle. */
     const val TWO = 0.30f
 
@@ -177,17 +180,20 @@ class Hub : Menu() {
         }, Tokens.PAINT[2], BOOK_SIGN) { it.go(BookScreen()) }
         // One row at shoulder height: a second row would be down at the waist. The outer cards may
         // take a step.
+        val row = if (hand.games.size <= Spots.FOUR.size) Spots.FOUR else Spots.FIVE
         return hand.games.mapIndexed { i, game ->
-            Item(Spots.at(Spots.FOUR[i], Spots.LEVEL), CARD, { h, at ->
+            Item(Spots.at(row[i], Spots.LEVEL), CARD, { h, at ->
                 game.drawCard(h.kit, at, CARD, h.now)
-                h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.05f), 0.08f)
+                h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.045f), TITLE)
             }, game.colour, hand.title(game.title)) { it.go(HowMany(Plan(game))) }
         } + book
     }
 
     private companion object {
-        const val CARD = 0.14f
-        const val BOOK = 0.11f
+        // Five across at shoulder height, with the book above the middle one, leave room for no more.
+        const val CARD = 0.13f
+        const val BOOK = 0.1f
+        const val TITLE = 0.06f
     }
 }
 
