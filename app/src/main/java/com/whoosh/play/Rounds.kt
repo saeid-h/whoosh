@@ -186,7 +186,8 @@ class Playing(private val plan: Plan) : Screen {
         val RESUME = Vec2(Stage.WIDTH / 2 - 0.26f, 0.45f)
         val HOME = Vec2(Stage.WIDTH / 2 + 0.26f, 0.45f)
 
-        val PLAYING = listOf(Target(CORNER, CORNER_SIZE, Tokens.INK, PAUSE_SIGN))
+        // Red on the remote: the stage's ink-dark button vanished against the phone's dark screen.
+        val PLAYING = listOf(Target(CORNER, CORNER_SIZE, Tokens.PAINT[0], PAUSE_SIGN))
         val WHEN_PAUSED = listOf(
             Target(RESUME, Tokens.TARGET, Tokens.PAINT[3], NEXT_SIGN),
             Target(HOME, Tokens.TARGET, Tokens.PAINT[4], HOME_SIGN),
