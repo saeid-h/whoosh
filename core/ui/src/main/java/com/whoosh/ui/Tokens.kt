@@ -24,4 +24,7 @@ object Tokens {
     const val TARGET = 0.125f
     const val HOLD_S = 1.2f
     const val PAUSE_HOLD_S = 2f
+
+    /** A default choice takes itself after this long with nobody choosing. */
+    const val AUTO_S = 10f
 }

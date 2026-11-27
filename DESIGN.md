@@ -85,6 +85,9 @@ always behind them; it comes off when the phone is hot.
   places on every menu, never where the player happens to be: players step to them. They are at
   shoulder height or above, where raised hands are; nothing to choose is in the lower part of the
   picture, where a hanging hand would choose by accident.
+- Where a choice has a default (how many, kid or hero, the hero, the song), a shrinking ring around it
+  shows it taking itself after 10 s with nobody choosing; a hand on any choice starts the wait over.
+  The hub and the screen after a round have no default.
 - Pause needs a 2 s hold and then a confirmation. A phone tap always works too.
 - Keep the outer 5 % of the TV picture free of anything that matters.
 

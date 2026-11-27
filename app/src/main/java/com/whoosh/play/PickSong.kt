@@ -35,6 +35,10 @@ class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
         return records + arrow
     }
 
+    /** The first record on this page that can be played. */
+    override fun default(hand: Stagehand) =
+        shown(hand).indexOfFirst { !hand.kit.shelf.hopeless(it) }.takeIf { it >= 0 }
+
     companion object {
         private const val PER_PAGE = 4
         private const val RADIUS = 0.125f

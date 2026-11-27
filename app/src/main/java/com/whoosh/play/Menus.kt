@@ -9,6 +9,7 @@ import com.whoosh.game.Player
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
 import com.whoosh.render.Painter
+import com.whoosh.ui.AutoChoice
 import com.whoosh.ui.Game
 import com.whoosh.ui.HoldTimer
 import com.whoosh.ui.Tokens
@@ -55,11 +56,16 @@ abstract class Menu : Screen {
     }
 
     private var items = emptyList<Item>()
+    private var fallback: Int? = null
+    private val auto = AutoChoice()
 
     protected abstract fun items(hand: Stagehand): List<Item>
 
     /** Whose hands choose. */
     protected open fun who(players: List<Player>) = players
+
+    /** The item that chooses itself when nobody chooses; null waits for a real choice. */
+    protected open fun default(hand: Stagehand): Int? = null
 
     /** Which item a hand is on, whenever that changes. */
     protected open fun hovered(hand: Stagehand, index: Int?) = Unit
@@ -75,6 +81,7 @@ abstract class Menu : Screen {
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         items = items(hand)
+        fallback = default(hand)
     }
 
     override fun update(
@@ -95,16 +102,25 @@ abstract class Menu : Screen {
                 return item.choose(hand)
             }
         }
+        val chosen = fallback ?: return
+        if (auto.update(dt, choosing.isNotEmpty(), deciding = now != null)) {
+            hand.kit.sounds.play(Sfx.CHOOSE)
+            items[chosen].choose(hand)
+        }
     }
 
     override fun draw(hand: Stagehand, players: List<Player>) {
         drawExtra(hand, players)
-        for (item in items) {
+        items.forEachIndexed { i, item ->
             val at = item.at
             item.draw(hand, at)
             if (item.timer.part > 0f) {
                 hand.kit.painter.ring(at, item.radius * 1.18f, 0.034f, Tokens.INK)
                 hand.kit.painter.ring(at, item.radius * 1.18f, 0.02f, Tokens.GOOD, item.timer.part)
+            } else if (i == fallback && auto.part > 0f) {
+                // The time left, shrinking: this one comes next unless someone chooses.
+                hand.kit.painter.ring(at, item.radius * 1.3f, 0.026f, Tokens.INK)
+                hand.kit.painter.ring(at, item.radius * 1.3f, 0.014f, Tokens.PAPER, 1f - auto.part)
             }
         }
         drawHands(hand.kit.painter, players)
@@ -178,18 +194,29 @@ class HowMany(private val plan: Plan) : Menu() {
         Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             person(h, at, 0.13f, Tokens.P1)
-        }) { it.go(Difficulty(plan.copy(people = 1))) },
+        }) { choose(it, 1) },
         Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
             person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
-        }) { it.go(Difficulty(plan.copy(people = 2))) },
+        }) { choose(it, 2) },
     )
+
+    override fun default(hand: Stagehand) = hand.lastPeople - 1
+
+    private fun choose(hand: Stagehand, people: Int) {
+        hand.lastPeople = people
+        hand.go(Difficulty(plan.copy(people = people)))
+    }
 }
 
 class Difficulty(private val plan: Plan) : Menu() {
-    private fun next(level: Level): Screen =
-        PickHero(plan.copy(level = level))
+    private fun next(hand: Stagehand, level: Level) {
+        hand.lastLevel = level
+        hand.go(PickHero(plan.copy(level = level)))
+    }
+
+    override fun default(hand: Stagehand) = hand.lastLevel.ordinal
 
     override fun enter(hand: Stagehand) {
         hand.kit.voice.say(Line.KID_OR_HERO, matters = true)
@@ -200,11 +227,11 @@ class Difficulty(private val plan: Plan) : Menu() {
         Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[2])
             h.kit.painter.star(at, 0.075f, Tokens.PAPER)
-        }) { it.go(next(Level.KID)) },
+        }) { next(it, Level.KID) },
         Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             h.kit.painter.burst(at, Tokens.TARGET * 1.15f, Tokens.P1)
             repeat(3) { i -> h.kit.painter.heart(at + Vec2((i - 1) * 0.07f, 0f), 0.024f, Tokens.PAPER) }
-        }) { it.go(next(Level.HERO)) },
+        }) { next(it, Level.HERO) },
     )
 }
 

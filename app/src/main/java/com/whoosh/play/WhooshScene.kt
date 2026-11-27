@@ -8,6 +8,7 @@ import com.whoosh.audio.SongDeck
 import com.whoosh.audio.SongShelf
 import com.whoosh.audio.Sounds
 import com.whoosh.audio.Voice
+import com.whoosh.game.Level
 import com.whoosh.game.Player
 import com.whoosh.game.Vec2
 import com.whoosh.render.ComicPass
@@ -43,6 +44,10 @@ class Stagehand(
 ) {
     /** Seconds since the app started drawing. */
     val now: Float get() = scene.clock
+
+    /** The last choices, offered again as defaults until the app stops. */
+    var lastPeople = 1
+    var lastLevel = Level.KID
 
     fun go(next: Screen) = scene.show(next)
 

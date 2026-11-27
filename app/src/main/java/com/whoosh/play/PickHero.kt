@@ -27,6 +27,9 @@ class PickHero(private val plan: Plan, private val slot: Int = 0) : Menu() {
         }) { choose(it, hero) }
     }
 
+    /** The hero this player had last time. */
+    override fun default(hand: Stagehand) = before.ordinal
+
     override fun hovered(hand: Stagehand, index: Int?) {
         // The choice is tried on at once, so that seeing it needs no second step.
         hand.progress.setHero(slot, index?.let { Hero.entries[it] } ?: before)
