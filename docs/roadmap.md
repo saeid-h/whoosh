@@ -16,7 +16,7 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 8 | Phone remote | A parent setting, off by default, shows the menu's choices on the phone while the TV plays | built; needs a play-test |
 | 9 | Tracking follows people | A newcomer never takes over a player; a hero stays with its player across sides; measured before it is built | planned |
 | 10 | Party mode | Up to four players join and leave during a round, in every game | planned |
-| 11 | Runner game | Run in place; jump, duck and lean past things; one to four players | planned |
+| 11 | Runner game | Run in place; jump, duck and lean past things; one to four players | built; needs a play-test; one or two players until milestone 10 |
 | 12 | Copy the pose | Match a hero's silly pose in time; one to four players | planned |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |
 

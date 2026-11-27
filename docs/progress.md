@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `feat/m11-runner` (milestone 11)
+
+- Splash Dash (working title): run in place down a painted path, jump hurdles, duck bars, step round
+  puddles, catch drops, fill a paint pot at the end. The hub shows five cards.
+- Left open: a real runner (thresholds, knees seen at play distance), two people, the TV, the name, a
+  play-test.
+
 ## 2026-11-26: `feat/m8-phone-remote` (milestone 8)
 
 - A parent setting, off by default, shows the TV's choices on the phone to touch: menus, pause, resume
