@@ -4,7 +4,7 @@ import com.whoosh.audio.Line
 import com.whoosh.game.Vec2
 import com.whoosh.ui.Tokens
 
-/** Four records at a time, beside the player, the family's own songs first. */
+/** Four records at a time, in a row at shoulder height, the family's own songs first. */
 class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
     override fun enter(hand: Stagehand) {
         hand.music(null)
@@ -19,7 +19,7 @@ class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
         val songs = shown(hand)
         val records = songs.mapIndexed { i, song ->
             val tint = Tokens.PAINT[(page * PER_PAGE + i) % Tokens.PAINT.size]
-            Item(Vec2(if (i % 2 == 0) -0.36f else 0.36f, if (i < 2) -0.13f else 0.23f), RADIUS, { h, at ->
+            Item(Spots.at(Spots.FOUR[i], Spots.LEVEL), RADIUS, { h, at ->
                 val gone = h.kit.shelf.hopeless(song)
                 record(h, at, RADIUS, if (gone) Tokens.QUIET else tint, if (gone) 0f else h.now)
                 val title = if (song.title.length > MAX) song.title.take(MAX - 1) + "…" else song.title
@@ -28,7 +28,7 @@ class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
         }
         val pages = (hand.kit.shelf.songs.size + PER_PAGE - 1) / PER_PAGE
         if (pages < 2) return records
-        val arrow = Item(Vec2(0f, 0.28f), 0.085f, { h, at ->
+        val arrow = Item(Spots.at(0f, Spots.HIGH), 0.085f, { h, at ->
             disc(h, at, 0.085f, Tokens.PAINT[3])
             h.kit.painter.triangle(at + Vec2(-0.03f, -0.045f), at + Vec2(0.05f, 0f), at + Vec2(-0.03f, 0.045f), Tokens.PAPER)
         }) { it.go(PickSong(plan, (page + 1) % pages)) }
@@ -38,7 +38,8 @@ class PickSong(private val plan: Plan, private val page: Int = 0) : Menu() {
     companion object {
         private const val PER_PAGE = 4
         private const val RADIUS = 0.125f
-        private const val MAX = 16
+        // Four across leaves room for a shorter title under each record than two across did.
+        private const val MAX = 12
 
         fun record(hand: Stagehand, at: Vec2, radius: Float, tint: Int, time: Float) {
             val p = hand.kit.painter

@@ -20,7 +20,7 @@ class PickHero(private val plan: Plan, private val slot: Int = 0) : Menu() {
     override fun who(players: List<Player>) = players.filter { it.slot == slot }
 
     override fun items(hand: Stagehand) = Hero.entries.mapIndexed { i, hero ->
-        Item(Vec2(if (i % 2 == 0) -0.38f else 0.38f, if (i < 2) -0.16f else 0.18f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(Spots.FOUR[i], Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, if (hero == h.progress.hero(slot)) Tokens.GOOD else Tokens.PAINT[(i + 2) % 6])
             val body = latest?.body
             if (body != null) h.figure.draw(h.kit, hero, body, at - Vec2(0f, 0.005f), 0.15f)

@@ -22,10 +22,31 @@ fun drawHands(painter: Painter, players: List<Player>) {
     for (p in players) for (h in p.hands) painter.hand(h.side, h.at, p.body.scale * 0.2f)
 }
 
+/**
+ * Where choices stand: always the same places, never where the player happens to be, so that a menu
+ * does not move. All of them are at shoulder height or above, where raised hands are; the framing
+ * leaves room for the arms above the head, and a hand hanging down would choose by accident.
+ */
+object Spots {
+    /** Above the head. */
+    const val HIGH = 0.17f
+
+    /** Shoulder height: no choice stands lower. */
+    const val LEVEL = 0.44f
+
+    /** Four across, from the middle. */
+    val FOUR = floatArrayOf(-0.57f, -0.19f, 0.19f, 0.57f)
+
+    /** Two across, from the middle. */
+    const val TWO = 0.30f
+
+    fun at(fromMiddle: Float, y: Float) = Vec2(Stage.WIDTH / 2 + fromMiddle, y)
+}
+
 /** A choice among pictures, by holding a hand on one or by touching the phone. */
 abstract class Menu : Screen {
     protected class Item(
-        val offset: Vec2,
+        val at: Vec2,
         val radius: Float,
         val draw: (Stagehand, Vec2) -> Unit,
         val choose: (Stagehand) -> Unit,
@@ -34,16 +55,11 @@ abstract class Menu : Screen {
     }
 
     private var items = emptyList<Item>()
-    private var middle = Vec2(Stage.WIDTH / 2, 0.46f)
-    private var placed = false
 
     protected abstract fun items(hand: Stagehand): List<Item>
 
-    /** Whose hands choose, and around whom the choices stand. */
+    /** Whose hands choose. */
     protected open fun who(players: List<Player>) = players
-
-    /** A place for the choices that does not depend on the player. */
-    protected open val fixed: Vec2? = null
 
     /** Which item a hand is on, whenever that changes. */
     protected open fun hovered(hand: Stagehand, index: Int?) = Unit
@@ -66,7 +82,6 @@ abstract class Menu : Screen {
     ) {
         val choosing = who(players)
         choosing.firstOrNull()?.let { latest = it }
-        place(choosing)
         val hands = choosing.flatMap { p -> p.hands.map { it.at } }
         val now = items.indexOfFirst { item -> item.timer.part > 0f }.takeIf { it >= 0 }
         if (now != over) {
@@ -74,9 +89,8 @@ abstract class Menu : Screen {
             hovered(hand, now)
         }
         for (item in items) {
-            val at = at(item)
-            val touched = tap != null && (tap - at).length <= item.radius * 1.2f
-            if (item.timer.update(dt, hands, at, item.radius * 1.1f) || touched) {
+            val touched = tap != null && (tap - item.at).length <= item.radius * 1.2f
+            if (item.timer.update(dt, hands, item.at, item.radius * 1.1f) || touched) {
                 hand.kit.sounds.play(Sfx.CHOOSE)
                 return item.choose(hand)
             }
@@ -86,7 +100,7 @@ abstract class Menu : Screen {
     override fun draw(hand: Stagehand, players: List<Player>) {
         drawExtra(hand, players)
         for (item in items) {
-            val at = at(item)
+            val at = item.at
             item.draw(hand, at)
             if (item.timer.part > 0f) {
                 hand.kit.painter.ring(at, item.radius * 1.18f, 0.034f, Tokens.INK)
@@ -94,34 +108,6 @@ abstract class Menu : Screen {
             }
         }
         drawHands(hand.kit.painter, players)
-    }
-
-    /**
-     * Once, around the first player, so that a child reaches everything without stepping. It then
-     * stays put: targets that follow the body cannot be pointed at.
-     */
-    private fun place(players: List<Player>) {
-        fixed?.let {
-            middle = it
-            placed = true
-        }
-        if (placed) return
-        val body = players.firstOrNull()?.body ?: return
-        placed = true
-        val wide = items.maxOf { kotlin.math.abs(it.offset.x) + it.radius } + 0.05f
-        val low = items.maxOf { it.offset.y + it.radius } + 0.1f
-        val high = maxOf(0.36f, -items.minOf { it.offset.y - it.radius } + EDGE)
-        middle = Vec2(
-            body.shoulders.x.coerceIn(wide.coerceAtMost(Stage.WIDTH / 2), (Stage.WIDTH - wide).coerceAtLeast(Stage.WIDTH / 2)),
-            (body.shoulders.y - 0.08f).coerceIn(high, (1f - low).coerceAtLeast(high)),
-        )
-    }
-
-    private fun at(item: Item) = middle + item.offset
-
-    private companion object {
-        /** DESIGN.md: the outer 5 % of the picture holds nothing that matters. */
-        const val EDGE = 0.05f
     }
 
     protected fun disc(hand: Stagehand, at: Vec2, radius: Float, colour: Int) {
@@ -157,8 +143,8 @@ class Hub : Menu() {
     }
 
     override fun items(hand: Stagehand): List<Item> {
-        // Above the head, for a raised hand: the four cards take the places beside the player.
-        val book = Item(Vec2(0f, -0.33f), BOOK, { h, at ->
+        // Above the head, for a raised hand.
+        val book = Item(Spots.at(0f, Spots.HIGH), BOOK, { h, at ->
             disc(h, at, BOOK, Tokens.PAINT[2])
             val k = BOOK / 0.11f
             for (side in listOf(-1f, 1f)) {
@@ -166,9 +152,10 @@ class Hub : Menu() {
                 h.kit.painter.rect(at.x + (if (side < 0) -0.068f else 0.009f) * k, at.y - 0.049f * k, 0.059f * k, 0.098f * k, Tokens.PAPER)
             }
         }) { it.go(BookScreen()) }
-        // Beside the player, two by two: in one row the outer cards would be out of a child's reach.
+        // One row at shoulder height: a second row would be down at the waist. The outer cards may
+        // take a step.
         return hand.games.mapIndexed { i, game ->
-            Item(Vec2(if (i % 2 == 0) -0.38f else 0.38f, if (i < 2) -0.18f else 0.22f), CARD, { h, at ->
+            Item(Spots.at(Spots.FOUR[i], Spots.LEVEL), CARD, { h, at ->
                 game.drawCard(h.kit, at, CARD, h.now)
                 h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.05f), 0.08f)
             }) { it.go(HowMany(Plan(game))) }
@@ -188,11 +175,11 @@ class HowMany(private val plan: Plan) : Menu() {
     }
 
     override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(-0.30f, 0f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             person(h, at, 0.13f, Tokens.P1)
         }) { it.go(Difficulty(plan.copy(people = 1))) },
-        Item(Vec2(0.30f, 0f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
             person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
@@ -210,11 +197,11 @@ class Difficulty(private val plan: Plan) : Menu() {
     }
 
     override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(-0.30f, 0f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[2])
             h.kit.painter.star(at, 0.075f, Tokens.PAPER)
         }) { it.go(next(Level.KID)) },
-        Item(Vec2(0.30f, 0f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             h.kit.painter.burst(at, Tokens.TARGET * 1.15f, Tokens.P1)
             repeat(3) { i -> h.kit.painter.heart(at + Vec2((i - 1) * 0.07f, 0f), 0.024f, Tokens.PAPER) }
         }) { it.go(next(Level.HERO)) },
@@ -237,12 +224,12 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
     }
 
     override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(-0.42f, 0.2f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(-AGAIN_HOME, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             h.kit.painter.ring(at, 0.06f, 0.026f, Tokens.PAPER, 0.8f)
             h.kit.painter.triangle(at + Vec2(-0.095f, -0.03f), at + Vec2(-0.02f, -0.03f), at + Vec2(-0.06f, -0.085f), Tokens.PAPER)
         }) { it.go(if (plan.game.needsSong) PickSong(plan) else StepIn(plan)) },
-        Item(Vec2(0.42f, 0.2f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(AGAIN_HOME, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             home(h, at)
         }) { it.go(Hub()) },
@@ -275,8 +262,8 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
     }
 
     override fun drawExtra(hand: Stagehand, players: List<Player>) {
-        // Beside the middle, so that it stays off the faces; the first player stands in the middle.
-        hand.comic.draw(hand.kit, Book.current(before), Vec2(0.36f, 0.27f), 0.56f, shown, hand.now)
+        // Up on the left, off the faces and clear of the two choices below it.
+        hand.comic.draw(hand.kit, Book.current(before), Vec2(0.32f, 0.21f), 0.46f, shown, hand.now)
         repeat(3) { i ->
             val at = Vec2(Stage.WIDTH - 0.62f + i * 0.22f, 0.2f)
             val grow = if (i < told) pop(age - i * STAR_S - 0.3f) else 1f
@@ -287,6 +274,7 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
     private companion object {
         const val CALM_S = 2.2f
         const val STAR_S = 0.45f
+        const val AGAIN_HOME = 0.2f
     }
 }
 

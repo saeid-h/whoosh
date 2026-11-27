@@ -81,8 +81,10 @@ always behind them; it comes off when the phone is hot.
 ## Hands and menus
 
 - Choose by holding a hand on a target; a ring fills for 1.2 s. Moving off cancels.
-- Targets are at least 220 px wide at 1080p, at least 40 px apart, and inside the area a child can
-  reach without stepping.
+- Targets are at least 220 px wide at 1080p and at least 40 px apart. They stand in the same fixed
+  places on every menu, never where the player happens to be: players step to them. They are at
+  shoulder height or above, where raised hands are; nothing to choose is in the lower part of the
+  picture, where a hanging hand would choose by accident.
 - Pause needs a 2 s hold and then a confirmation. A phone tap always works too.
 - Keep the outer 5 % of the TV picture free of anything that matters.
 
@@ -93,7 +95,7 @@ picture of what to do (step back, come closer, more light, turn the phone).
 
 | Screen | Notes |
 | --- | --- |
-| Hub | One large picture card per game, beside the player in two columns; the comic book above the head |
+| Hub | One large picture card per game, in a row at shoulder height; the comic book above the head |
 | One or two | Two silhouettes; two players asks to turn the phone around |
 | Step in | A ring on the floor per player; locks when the upper body is seen and still |
 | Hero pick | Each player's 3D hero copies their moves |
