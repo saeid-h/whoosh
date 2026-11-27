@@ -37,6 +37,7 @@
   <string name="allow_camera">Allow the camera</string>
   <string name="one_player">One player</string>
   <string name="two_players">Two players (turn the phone)</string>
+  <string name="party">Party, up to four (turn the phone)</string>
   <string name="frame_again">Frame players</string>
   <string name="ink_or_colour">Ink / colour</string>
   <string name="zero_counts">Zero counts</string>

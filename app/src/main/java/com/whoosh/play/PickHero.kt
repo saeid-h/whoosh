@@ -13,7 +13,7 @@ class PickHero(private val plan: Plan, private val slot: Int = 0) : Menu() {
     override fun enter(hand: Stagehand) {
         before = hand.progress.hero(slot)
         hand.setPeople(plan.people)
-        hand.kit.voice.say(if (plan.people == 2 && slot == 0) Line.TURN_PHONE else Line.PICK_HERO, matters = true)
+        hand.kit.voice.say(if (plan.people > 1 && slot == 0) Line.TURN_PHONE else Line.PICK_HERO, matters = true)
         super.enter(hand)
     }
 
@@ -44,15 +44,14 @@ class PickHero(private val plan: Plan, private val slot: Int = 0) : Menu() {
         hand.progress.setHero(slot, hero)
         hand.kit.sounds.play(hero.call, 0.8f)
         hand.kit.voice.say(Line.valueOf(hero.name), matters = true)
-        val next = when {
-            slot + 1 < plan.people -> PickHero(plan, slot + 1)
-            plan.game.needsSong && plan.song == null -> PickSong(plan)
-            else -> StepIn(plan)
-        }
-        hand.go(next)
+        hand.go(if (slot + 1 < plan.people) PickHero(plan, slot + 1) else afterHeroes(plan))
     }
 
     override fun drawExtra(hand: Stagehand, players: List<Player>) {
-        if (plan.people == 2 && players.isEmpty()) drawTurnPhone(hand, hand.now)
+        if (plan.people > 1 && players.isEmpty()) drawTurnPhone(hand, hand.now)
     }
 }
+
+/** Once everybody has a hero: a song if the game needs one, then stepping in. */
+fun afterHeroes(plan: Plan): Screen =
+    if (plan.game.needsSong && plan.song == null) PickSong(plan) else StepIn(plan)

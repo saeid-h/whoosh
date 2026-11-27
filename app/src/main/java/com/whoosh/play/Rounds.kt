@@ -33,7 +33,8 @@ class StepIn(private val plan: Plan) : Screen {
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         hand.setPeople(people)
-        hand.kit.voice.say(Line.STEP_IN)
+        // A party picks no heroes, so nobody has asked yet for the phone to be turned round.
+        hand.kit.voice.say(if (people == PARTY) Line.TURN_PHONE else Line.STEP_IN)
         hand.music(if (plan.song != null) null else if (plan.level == Level.KID) Mood.KID else Mood.HERO)
         plan.song?.let(hand.kit.shelf::prepare)
     }
@@ -47,7 +48,9 @@ class StepIn(private val plan: Plan) : Screen {
             helped = age
             hand.kit.voice.say(if (hand.dark()) Line.MORE_LIGHT else if (players.isEmpty()) Line.STEP_IN else Line.STEP_BACK)
         }
-        val all = players.size == people && players.all { it.hands.isNotEmpty() }
+        // A party starts with whoever is there; others may join during the round.
+        val enough = if (people == PARTY) players.isNotEmpty() else players.size == people
+        val all = enough && players.all { it.hands.isNotEmpty() }
         val song = plan.song
         if (song != null && hand.kit.shelf.hopeless(song)) return hand.go(PickSong(plan))
         songReady = song == null || hand.kit.shelf.beats(song) != null
@@ -76,12 +79,12 @@ class StepIn(private val plan: Plan) : Screen {
         for (slot in 0 until people) {
             val here = players.any { it.slot == slot }
             val at = Vec2(Stage.WIDTH * (slot + 0.5f) / people, 0.9f)
-            val tint = if (!here) Tokens.QUIET else if (slot == 0) Tokens.P1 else Tokens.P2
+            val tint = if (!here) Tokens.QUIET else Tokens.player(slot)
             val grow = 1f + if (here) 0f else 0.08f * sin(age * 5f)
             painter.ring(at, 0.16f * grow, 0.045f, Tokens.INK)
             painter.ring(at, 0.16f * grow, 0.028f, tint)
         }
-        if (people == 2 && players.isEmpty()) drawTurnPhone(hand, age)
+        if (people > 1 && players.isEmpty()) drawTurnPhone(hand, age)
         // Finding the beats of a new song takes a few seconds.
         if (!songReady) PickSong.record(hand, Vec2(Stage.WIDTH / 2, 0.4f), 0.16f, Tokens.GOOD, age * 2)
         drawHands(painter, players)
@@ -156,7 +159,8 @@ class Playing(private val plan: Plan) : Screen {
         round?.draw(players)
         val painter = hand.kit.painter
         if (paused) return drawPaused(hand, players)
-        for ((slot, at) in absence.missing()) drawComeBack(hand, at, if (slot == 0) Tokens.P1 else Tokens.P2)
+        // A party comes and goes as it likes: nobody is called back.
+        if (plan.people != PARTY) for ((slot, at) in absence.missing()) drawComeBack(hand, at, Tokens.player(slot))
         painter.disc(CORNER, 0.05f, Tokens.INK)
         for (x in listOf(-0.016f, 0.016f)) painter.rect(CORNER.x + x - 0.008f, CORNER.y - 0.022f, 0.016f, 0.044f, Tokens.PAPER)
         if (pause.part > 0f) painter.ring(CORNER, 0.062f, 0.016f, Tokens.GOOD, pause.part)

@@ -157,8 +157,18 @@ private fun Buttons(
             OutlinedButton(actions.onForgetSongs) { Text(stringResource(R.string.forget_songs)) }
             OutlinedButton(onCredits) { Text(stringResource(R.string.credits)) }
             OutlinedButton(actions.onMirror) { Text(stringResource(R.string.mirror)) }
-            OutlinedButton({ actions.onChoice(choice.copy(people = 3 - choice.people)) }) {
-                Text(stringResource(if (choice.people == 1) R.string.two_players else R.string.one_player))
+            // One, two, a party, and round again; the button says what comes next.
+            val next = when (choice.people) {
+                1 -> 2
+                2 -> PARTY
+                else -> 1
+            }
+            OutlinedButton({ actions.onChoice(choice.copy(people = next)) }) {
+                Text(stringResource(when (next) {
+                    2 -> R.string.two_players
+                    PARTY -> R.string.party
+                    else -> R.string.one_player
+                }))
             }
             OutlinedButton(actions.onFrame) { Text(stringResource(R.string.frame_again)) }
             OutlinedButton(actions.onColour) { Text(stringResource(R.string.ink_or_colour)) }

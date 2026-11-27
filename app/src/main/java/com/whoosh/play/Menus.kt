@@ -159,8 +159,11 @@ abstract class Menu : Screen {
     }
 }
 
-/** What will be played. */
+/** What will be played. [people] is one, two, or [PARTY]. */
 data class Plan(val game: Game, val people: Int = 1, val level: Level = Level.KID, val song: Song? = null)
+
+/** A party: up to four players, who come and go as they like (ADR 0013). */
+const val PARTY = 4
 
 /**
  * The family of games, four to a page: more would not fit in one row at shoulder height. An arrow above
@@ -218,6 +221,7 @@ const val HOME_SIGN = "⌂"
 const val AGAIN_SIGN = "↻"
 const val NEXT_SIGN = "▶"
 const val PAUSE_SIGN = "II"
+const val PARTY_SIGN = "🎉"
 
 class HowMany(private val plan: Plan) : Menu() {
     override fun enter(hand: Stagehand) {
@@ -225,30 +229,49 @@ class HowMany(private val plan: Plan) : Menu() {
         super.enter(hand)
     }
 
-    override fun items(hand: Stagehand) = listOf(
-        Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
-            disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
-            person(h, at, 0.13f, Tokens.P1)
-        }, Tokens.PAINT[4], "1") { choose(it, 1) },
-        Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
-            disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
-            person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
-            person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
-        }, Tokens.PAINT[3], "2") { choose(it, 2) },
-    )
+    override fun items(hand: Stagehand): List<Item> {
+        val row = Spots.row(COUNTS.size)
+        return listOf(
+            Item(Spots.at(row[0], Spots.LEVEL), Tokens.TARGET, { h, at ->
+                disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
+                person(h, at, 0.13f, Tokens.P1)
+            }, Tokens.PAINT[4], "1") { choose(it, 1) },
+            Item(Spots.at(row[1], Spots.LEVEL), Tokens.TARGET, { h, at ->
+                disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
+                person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
+                person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
+            }, Tokens.PAINT[3], "2") { choose(it, 2) },
+            // A crowd: two behind, two in front.
+            Item(Spots.at(row[2], Spots.LEVEL), Tokens.TARGET, { h, at ->
+                disc(h, at, Tokens.TARGET, Tokens.PAINT[1])
+                person(h, at + Vec2(-0.04f, -0.035f), 0.08f, Tokens.P3)
+                person(h, at + Vec2(0.04f, -0.035f), 0.08f, Tokens.P4)
+                person(h, at + Vec2(-0.05f, 0.03f), 0.09f, Tokens.P1)
+                person(h, at + Vec2(0.05f, 0.03f), 0.09f, Tokens.P2)
+            }, Tokens.PAINT[1], PARTY_SIGN) { choose(it, PARTY) },
+        )
+    }
 
-    override fun default(hand: Stagehand) = hand.lastPeople - 1
+    override fun default(hand: Stagehand) = COUNTS.indexOf(hand.lastPeople).takeIf { it >= 0 }
 
     private fun choose(hand: Stagehand, people: Int) {
         hand.lastPeople = people
         hand.go(Difficulty(plan.copy(people = people)))
     }
+
+    private companion object {
+        val COUNTS = listOf(1, 2, PARTY)
+    }
 }
 
 class Difficulty(private val plan: Plan) : Menu() {
+    /** A party keeps each slot's own hero: four turns at picking would keep everybody waiting. */
     private fun next(hand: Stagehand, level: Level) {
         hand.lastLevel = level
-        hand.go(PickHero(plan.copy(level = level)))
+        val chosen = plan.copy(level = level)
+        if (chosen.people != PARTY) return hand.go(PickHero(chosen))
+        hand.progress.dressParty(PARTY)
+        hand.go(afterHeroes(chosen))
     }
 
     override fun default(hand: Stagehand) = hand.lastLevel.ordinal

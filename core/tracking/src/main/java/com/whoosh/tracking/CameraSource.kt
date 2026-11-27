@@ -163,7 +163,9 @@ class CameraSource(
         playersSeen = players.size
         pace.update(dt, players.size)
         feed?.limit(pace.wanted)
-        if (reframe && players.size == setup.people) {
+        // A party is framed round whoever is there when it starts: it may never be complete.
+        val framed = if (setup.people > 2) players.isNotEmpty() else players.size == setup.people
+        if (reframe && framed) {
             reframe = false
             framing = frame(players, view)
         }

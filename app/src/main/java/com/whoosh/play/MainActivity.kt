@@ -268,7 +268,7 @@ class MainActivity : ComponentActivity() {
     /** Test builds can jump to a round: `--es screen fruit --es level hero`. */
     private fun firstScreen(): Screen {
         val level = if (intent.getStringExtra("level") == "hero") Level.HERO else Level.KID
-        val people = intent.getIntExtra("people", 1).coerceIn(1, 2)
+        val people = peopleFromIntent()
         return when (if (debuggable) intent.getStringExtra("screen") else null) {
             "mirror" -> mirror
             "fruit" -> StepIn(Plan(GAMES[0], people, level))
@@ -291,11 +291,14 @@ class MainActivity : ComponentActivity() {
         taping = false
     }
 
+    /** One, two, or anything more for a party: `--ei people 4`. */
+    private fun peopleFromIntent(): Int = intent.getIntExtra("people", 1).let { if (it > 2) PARTY else it.coerceAtLeast(1) }
+
     /** Test builds can be started on a script: `--es source scripted --ei people 2`. */
     private fun fromIntent(): Choice {
         if (!debuggable) return Choice()
         return Choice(
-            people = intent.getIntExtra("people", 1).coerceIn(1, 2),
+            people = peopleFromIntent(),
             source = SourceKind.entries.firstOrNull {
                 it.name.equals(intent.getStringExtra("source"), ignoreCase = true)
             } ?: SourceKind.CAMERA,

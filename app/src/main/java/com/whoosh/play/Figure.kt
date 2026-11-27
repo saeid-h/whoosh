@@ -17,7 +17,7 @@ private val BONES = listOf(
 
 /** Stands in for a player when there is no camera picture. */
 fun drawFigure(painter: Painter, player: Player) {
-    val tint = if (player.slot == 0) Tokens.P1 else Tokens.P2
+    val tint = Tokens.player(player.slot)
     val body = player.body
     val size = body.scale
     for ((width, colour) in listOf(0.34f to Tokens.INK, 0.26f to tint)) {

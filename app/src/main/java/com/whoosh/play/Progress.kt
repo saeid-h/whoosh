@@ -21,6 +21,21 @@ object Book {
         (after.coerceAtMost(STARS) / STARS_EACH).takeIf { it > before.coerceAtMost(STARS) / STARS_EACH }?.let { it - 1 }
 }
 
+/**
+ * [heroes] by slot, with those after the first two changed where they repeat an earlier one: the first two
+ * were picked, the others were not. Four heroes are enough for four players.
+ */
+fun partyHeroes(heroes: List<Hero>): List<Hero> {
+    val out = heroes.toMutableList()
+    for (slot in PICKED until out.size) {
+        val taken = out.take(slot).toSet()
+        if (out[slot] in taken) out[slot] = Hero.entries.firstOrNull { it !in taken } ?: out[slot]
+    }
+    return out
+}
+
+private const val PICKED = 2
+
 /** What is remembered between sessions, on the phone only. With [pretend] players nothing is kept. */
 class Progress(private val store: SharedPreferences, private val pretend: Boolean) {
     private var pretendStars = 0
@@ -39,6 +54,12 @@ class Progress(private val store: SharedPreferences, private val pretend: Boolea
 
     fun setHero(slot: Int, hero: Hero) {
         if (pretend) pretendHeroes[slot] = hero else store.edit().putInt(HERO + slot, hero.ordinal).apply()
+    }
+
+    /** Players 3 and 4 of a party, who pick no hero, get heroes the others do not wear. */
+    fun dressParty(people: Int) {
+        val dressed = partyHeroes(List(people) { hero(it) })
+        dressed.forEachIndexed { slot, hero -> if (hero != hero(slot)) setHero(slot, hero) }
     }
 
     private companion object {
