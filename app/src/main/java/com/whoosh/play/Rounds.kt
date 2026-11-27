@@ -33,6 +33,8 @@ class StepIn(private val plan: Plan) : Screen {
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         hand.setPeople(people)
+        // However a party got here, its players 3 and 4 wear heroes of their own.
+        if (people == PARTY) hand.progress.dressParty(PARTY)
         // A party picks no heroes, so nobody has asked yet for the phone to be turned round.
         hand.kit.voice.say(if (people == PARTY) Line.TURN_PHONE else Line.STEP_IN)
         hand.music(if (plan.song != null) null else if (plan.level == Level.KID) Mood.KID else Mood.HERO)

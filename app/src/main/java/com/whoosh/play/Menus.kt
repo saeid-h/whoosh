@@ -44,6 +44,9 @@ object Spots {
     /** Above the head and between the middle ones below: the comic book, and a page arrow beside it. */
     const val BESIDE = 0.38f
 
+    /** Above the head for a full-size target, which needs a little more room from the top than the book. */
+    const val ABOVE = 0.18f
+
     /** Two across, from the middle. */
     const val TWO = 0.30f
 
@@ -229,20 +232,21 @@ class HowMany(private val plan: Plan) : Menu() {
         super.enter(hand)
     }
 
+    // One and two beside the body; the party above the head, hands up. Three in a row would put the
+    // middle one over the face of a child standing in the middle.
     override fun items(hand: Stagehand): List<Item> {
-        val row = Spots.row(COUNTS.size)
         return listOf(
-            Item(Spots.at(row[0], Spots.LEVEL), Tokens.TARGET, { h, at ->
+            Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
                 disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
                 person(h, at, 0.13f, Tokens.P1)
             }, Tokens.PAINT[4], "1") { choose(it, 1) },
-            Item(Spots.at(row[1], Spots.LEVEL), Tokens.TARGET, { h, at ->
+            Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
                 disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
                 person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
                 person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
             }, Tokens.PAINT[3], "2") { choose(it, 2) },
             // A crowd: two behind, two in front.
-            Item(Spots.at(row[2], Spots.LEVEL), Tokens.TARGET, { h, at ->
+            Item(Spots.at(0f, Spots.ABOVE), Tokens.TARGET, { h, at ->
                 disc(h, at, Tokens.TARGET, Tokens.PAINT[1])
                 person(h, at + Vec2(-0.04f, -0.035f), 0.08f, Tokens.P3)
                 person(h, at + Vec2(0.04f, -0.035f), 0.08f, Tokens.P4)
@@ -269,9 +273,7 @@ class Difficulty(private val plan: Plan) : Menu() {
     private fun next(hand: Stagehand, level: Level) {
         hand.lastLevel = level
         val chosen = plan.copy(level = level)
-        if (chosen.people != PARTY) return hand.go(PickHero(chosen))
-        hand.progress.dressParty(PARTY)
-        hand.go(afterHeroes(chosen))
+        hand.go(if (chosen.people == PARTY) afterHeroes(chosen) else PickHero(chosen))
     }
 
     override fun default(hand: Stagehand) = hand.lastLevel.ordinal

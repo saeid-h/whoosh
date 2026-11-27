@@ -35,6 +35,13 @@ class SpotsTest {
     fun twoAcrossStandApart() = assertTrue(2 * Spots.TWO >= 2 * Tokens.TARGET + gap)
 
     @Test
+    fun aFullSizeTargetAboveTheHeadFitsAndClearsThoseBeside() {
+        assertTrue(Spots.ABOVE - Tokens.TARGET >= edge)
+        val apart = (Spots.at(0f, Spots.ABOVE) - Spots.at(Spots.TWO, Spots.LEVEL)).length
+        assertTrue("$apart", apart >= 2 * Tokens.TARGET + gap)
+    }
+
+    @Test
     fun noChoiceStandsInTheLowerPartOfThePicture() {
         assertTrue(Spots.HIGH - book >= edge)
         assertTrue(Spots.LEVEL + card <= 0.6f)
