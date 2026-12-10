@@ -17,6 +17,17 @@ android {
     ndk { abiFilters += "arm64-v8a" }
   }
 
+  // Only the release workflow has the key (ADR 0017); without it a release build stays unsigned.
+  System.getenv("WHOOSH_KEYSTORE")?.let { keystore ->
+    signingConfigs.create("release") {
+      storeFile = file(keystore)
+      storePassword = System.getenv("WHOOSH_KEYSTORE_PASSWORD")
+      keyAlias = System.getenv("WHOOSH_KEY_ALIAS")
+      keyPassword = System.getenv("WHOOSH_KEY_PASSWORD")
+    }
+    buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+  }
+
   buildFeatures { compose = true }
 
   // The family's recordings stay out of git; docs/voice-script.md says how to make them.
