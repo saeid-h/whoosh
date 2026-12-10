@@ -1,6 +1,6 @@
 # Third-party notices
 
-Whoosh is proprietary to Saeed Hoss (see [`LICENSE`](LICENSE)). The third-party material below is
+Whoosh is licensed under the MIT licence (see [`LICENSE`](LICENSE)). The third-party material below is
 not covered by that licence; each item stays under its owner's terms.
 
 A unit test fails when a file under `src/main/assets` or `src/main/res/font` has no entry here.

@@ -57,8 +57,9 @@ A release is built on GitHub: pushing a tag `vX.Y.Z` builds, checks and signs th
 
 ## License
 
-Proprietary to Saeed Hoss; all rights reserved. See [`LICENSE`](LICENSE). Third-party material is
-listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and stays under its owners' terms.
+MIT, copyright Saeed Hoss: use it freely and keep the notice. See [`LICENSE`](LICENSE) and
+[ADR 0018](docs/decisions/0018-open-licence.md). Third-party material is listed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and stays under its owners' terms.
 
 ## Contributing
 

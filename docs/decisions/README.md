@@ -22,6 +22,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0015](0015-freeze-dance.md) | Freeze dance: poses struck, never held | accepted |
 | [0016](0016-party-pace-and-severe-heat.md) | A party tracks at half speed, and severe heat slows tracking further | accepted |
 | [0017](0017-release-built-on-github.md) | Releases are built, signed and published on GitHub from a tag | accepted |
+| [0018](0018-open-licence.md) | Whoosh is open source under the MIT licence | accepted |
 
 Number the next file `NNNN-short-title.md` and add its row here in the same change.
 
