@@ -1,5 +1,6 @@
 package com.whoosh.bop
 
+import com.whoosh.game.Crowd
 import com.whoosh.game.Hand
 import com.whoosh.game.Joint
 import com.whoosh.game.Level
@@ -61,9 +62,14 @@ class BopRound(level: Level, private val people: Int, private val random: Random
     private val rules = Rules.of(level).forDelay(delayS)
     private val meanGroup = if (rules.most >= 3) MEAN_HERO else MEAN_KID
 
-    /** What steady play without misses brings; the colour of one balloon follows from it. */
-    private val quota = people * Rules.WAVES_S / ((rules.everySlow + rules.everyFast) / 2) * meanGroup
-    private val dodgeQuota = people * (Rules.WAVES_S - FIRST_BALL_S) / rules.dodgeEvery
+    /**
+     * What steady play without misses brings one player; the colour of one balloon follows from it,
+     * shared among the players [here] at the time, so that it does not matter how many come and go.
+     */
+    private val quota = Rules.WAVES_S / ((rules.everySlow + rules.everyFast) / 2) * meanGroup
+    private val dodgeQuota = (Rules.WAVES_S - FIRST_BALL_S) / rules.dodgeEvery
+    private var here = 1
+    private var zones = emptyMap<Int, Pair<Float, Float>>()
 
     private val wait = FloatArray(people) { FIRST_S + it * 0.4f }
     private val ballWait = FloatArray(people) { FIRST_BALL_S + it * 2f }
@@ -73,7 +79,10 @@ class BopRound(level: Level, private val people: Int, private val random: Random
     private val inSwing = HashSet<Pair<Int, Side>>()
     private var ids = 0
     private var won = 0f
-    private var giantLeft = Rules.GIANT_HITS * people
+    /** Hits the giant takes in all. */
+    var giantAll = Rules.GIANT_HITS * people
+        private set
+    private var giantLeft = giantAll
 
     val balloons = mutableListOf<Balloon>()
     val balls = mutableListOf<Ball>()
@@ -94,7 +103,7 @@ class BopRound(level: Level, private val people: Int, private val random: Random
 
     val colour: Float
         get() {
-            val giantPart = 1f - giantLeft.toFloat() / (Rules.GIANT_HITS * people)
+            val giantPart = 1f - giantLeft.toFloat() / giantAll
             return (won + Rules.GIANT_SHARE * giantPart).coerceIn(0f, 1f)
         }
 
@@ -104,6 +113,8 @@ class BopRound(level: Level, private val people: Int, private val random: Random
         if (over) return emptyList()
         val wasFinale = finale
         time += dt
+        here = Crowd.present(players, people)
+        zones = Crowd.zones(players, people, EDGE)
         if (finale && !wasFinale) startFinale(players)
         if (!finale) {
             spawn(dt, players)
@@ -164,9 +175,8 @@ class BopRound(level: Level, private val people: Int, private val random: Random
     private fun place(player: Player, spot: Spot): Vec2? {
         val body = player.body
         val r = radius(player)
-        val (left, right) = zone(player.slot)
         val at = body.shoulders + Vec2(spot.x, spot.y) * body.scale
-        val inside = Vec2(at.x.coerceIn(left + r, right - r), at.y.coerceIn(TOP + r, BOTTOM - r))
+        val inside = Vec2(Crowd.fit(at.x, zone(player.slot), r), at.y.coerceIn(TOP + r, BOTTOM - r))
         val head = body[Joint.NOSE].at
         if ((inside - head).length < r + Rules.HEAD * body.scale * 1.3f) return null
         if (balloons.any { it.slot != player.slot && (it.at - inside).length < it.radius + r }) return null
@@ -181,10 +191,8 @@ class BopRound(level: Level, private val people: Int, private val random: Random
         return (1f + (rules.target - rate)).coerceIn(0.75f, 1.5f)
     }
 
-    private fun zone(slot: Int): Pair<Float, Float> {
-        val width = Stage.WIDTH / people
-        return slot * width + EDGE to (slot + 1) * width - EDGE
-    }
+    /** The player's part of the picture, around where they stand now. */
+    private fun zone(slot: Int): Pair<Float, Float> = zones[slot] ?: (EDGE to Stage.WIDTH - EDGE)
 
     private fun age(dt: Float) {
         for (balloon in balloons.toList()) {
@@ -203,27 +211,32 @@ class BopRound(level: Level, private val people: Int, private val random: Random
             ballWait[slot] -= dt
             if (ballWait[slot] > 0f || balls.any { it.slot == slot }) continue
             ballWait[slot] = rules.dodgeEvery
-            val ball = ball(player)
+            val ball = ball(player) ?: continue
             balls += ball
             events += Happening.Coming(ball)
         }
     }
 
-    /** From the side at head height, to duck under; or from above, to lean away from. */
-    private fun ball(player: Player): Ball {
+    /**
+     * From the side at head height, to duck under; or from above, to lean away from. Null when there is
+     * room for neither, as beside a neighbour in a crowded party.
+     */
+    private fun ball(player: Player): Ball? {
         val scale = player.body.scale
         val head = player.body[Joint.NOSE].at
         val r = scale * Rules.BALL
-        val (left, right) = zone(player.slot)
+        val zone = zone(player.slot)
         // A ball may start under the score: it is only there for a moment.
         val above = Vec2(head.x, (head.y - 2.2f * scale).coerceAtLeast(BALL_TOP + r))
         val roomAbove = head.y - above.y >= r + Rules.HEAD * scale + 0.2f * scale
-        if (roomAbove && random.nextBoolean()) {
+        val roomAside = zone.second - zone.first >= 2 * r + ASIDE * scale
+        if (roomAbove && (random.nextBoolean() || !roomAside)) {
             return Ball(ids++, player.slot, above, Vec2(head.x, head.y + 2f * scale), r)
         }
+        if (!roomAside) return null
         val side = if (random.nextBoolean()) 1f else -1f
-        val from = Vec2((head.x + side * 2.2f * scale).coerceIn(left + r, right - r), head.y)
-        val to = Vec2((head.x - side * 2.4f * scale).coerceIn(left + r, right - r), head.y)
+        val from = Vec2(Crowd.fit(head.x + side * 2.2f * scale, zone, r), head.y)
+        val to = Vec2(Crowd.fit(head.x - side * 2.4f * scale, zone, r), head.y)
         return Ball(ids++, player.slot, from, to, r)
     }
 
@@ -242,7 +255,7 @@ class BopRound(level: Level, private val people: Int, private val random: Random
                 events += Happening.Splotted(ball, costs)
             } else if (t >= 1f) {
                 balls -= ball
-                won = (won + Rules.DODGE_SHARE / dodgeQuota).coerceAtMost(SHARES)
+                won = (won + Rules.DODGE_SHARE / (dodgeQuota * here)).coerceAtMost(SHARES)
                 score[ball.slot]++
                 events += Happening.Dodged(ball)
             }
@@ -288,7 +301,7 @@ class BopRound(level: Level, private val people: Int, private val random: Random
         remember(balloon.slot, hit = true)
         score[slot]++
         // Slower balloons are worth more, or slowing down for a struggling child would cost them colour.
-        won = (won + (SHARES - Rules.DODGE_SHARE) * pace(balloon.slot) / quota).coerceAtMost(SHARES)
+        won = (won + (SHARES - Rules.DODGE_SHARE) * pace(balloon.slot) / (quota * here)).coerceAtMost(SHARES)
         events += Happening.Popped(balloon, way, slot)
         combo(slot, balloon.at)
     }
@@ -308,8 +321,7 @@ class BopRound(level: Level, private val people: Int, private val random: Random
         if (key in inSwing || giantLeft <= 0) return
         giantLeft--
         score[slot]++
-        val all = Rules.GIANT_HITS * people
-        giant.radius = Giant.SMALL + (Giant.BIG - Giant.SMALL) * (all - giantLeft) / all
+        giant.radius = Giant.SMALL + (Giant.BIG - Giant.SMALL) * (giantAll - giantLeft) / giantAll
         events += Happening.GiantHit(giant.at - way * giant.radius, way, slot, giantLeft)
     }
 
@@ -318,7 +330,7 @@ class BopRound(level: Level, private val people: Int, private val random: Random
         if (players.isEmpty()) return Vec2(Stage.WIDTH / 2, 0.4f)
         val xs = players.map { it.body.shoulders.x }
         val y = players.map { it.body.shoulders.y - it.body.scale * 0.6f }.average().toFloat()
-        val x = if (people > 1) xs.average().toFloat() else {
+        val x = if (players.size > 1) xs.average().toFloat() else {
             val right = xs[0] < Stage.WIDTH / 2
             xs[0] + players[0].body.scale * 2f * (if (right) 1 else -1)
         }
@@ -328,6 +340,9 @@ class BopRound(level: Level, private val people: Int, private val random: Random
     }
 
     private fun startFinale(players: List<Player>) {
+        // The giant takes as many hits as there are players to give them.
+        giantAll = Rules.GIANT_HITS * here
+        giantLeft = giantAll
         balloons.clear()
         balls.clear()
         giant = Giant(giantPlace(players))
@@ -350,6 +365,9 @@ class BopRound(level: Level, private val people: Int, private val random: Random
         const val FIRST_BALL_S = 7f
         const val RECENT = 12
         const val EDGE = 0.04f
+
+        /** Shoulder widths a ball from the side needs, besides itself, to fly past a head. */
+        const val ASIDE = 3f
 
         /** Under the score and above the floor. */
         const val TOP = 0.14f

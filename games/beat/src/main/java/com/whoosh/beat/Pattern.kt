@@ -31,7 +31,8 @@ object Patterns {
 
     /**
      * Two players answer each other phrase by phrase. After both have had a turn they hit the drum between
-     * them, and every fourth phrase they play together to a boom.
+     * them, and every fourth phrase they play together to a boom. A party, whoever is there, always plays
+     * together: turns would leave players waiting for absent ones.
      */
     fun notes(map: BeatMap, part: Part, level: Level, people: Int, random: Random): List<Note> {
         val beats = map.beats.filter { it >= part.from + LEAD_IN && it <= part.to - 1.5f }
@@ -43,7 +44,7 @@ object Patterns {
         val moments = moments(beats, map.period, level)
         moments.chunked(PHRASE).forEachIndexed { phrase, times ->
             val together = phrase % 4 == 3
-            val slots = if (people == 1 || together) (0 until people).toList() else listOf(phrase % 2)
+            val slots = if (people != 2 || together) (0 until people).toList() else listOf(phrase % 2)
             val steps = times.mapIndexed { i, time ->
                 val boom = together && i == times.lastIndex && times.size == PHRASE
                 val spot = spot(hand, level, last[hand], random)

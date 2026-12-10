@@ -12,6 +12,8 @@
   </string-array>
   <string name="music_off">خاموش کردن موسیقی بازی (پخش اسپاتیفای بماند)</string>
   <string name="music_on">روشن کردن موسیقی بازی</string>
+  <string name="remote_on">کنترل روی گوشی</string>
+  <string name="remote_off">بدون کنترل روی گوشی</string>
   <string name="add_song">افزودن آهنگ من</string>
   <string name="forget_songs">حذف آهنگ‌های من از فهرست</string>
   <string name="language">English</string>
@@ -35,6 +37,7 @@
   <string name="allow_camera">اجازهٔ دوربین</string>
   <string name="one_player">یک بازیکن</string>
   <string name="two_players">دو بازیکن (گوشی را برگردانید)</string>
+  <string name="party">مهمانی، تا چهار نفر (گوشی را برگردانید)</string>
   <string name="frame_again">تنظیم کادر</string>
   <string name="ink_or_colour">سیاه‌وسفید / رنگی</string>
   <string name="zero_counts">صفر کردن شمارش</string>

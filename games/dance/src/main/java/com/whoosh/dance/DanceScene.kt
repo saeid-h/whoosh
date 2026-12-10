@@ -202,7 +202,7 @@ internal class DanceScene(
             val up = above < 0.27f
             val middle = Vec2(body.shoulders.x, if (up) body.shoulders.y + body.scale * 0.9f + hop else above - 0.035f - hop)
             val way = if (up) -1f else 1f
-            for ((grow, tint) in listOf(1.35f to Tokens.INK, 1f to if (player.slot == 0) Tokens.P1 else Tokens.P2)) {
+            for ((grow, tint) in listOf(1.35f to Tokens.INK, 1f to Tokens.player(player.slot))) {
                 kit.painter.triangle(
                     middle + Vec2(-0.045f, -0.03f * way) * grow, middle + Vec2(0.045f, -0.03f * way) * grow,
                     middle + Vec2(0f, 0.035f * way) * grow, tint,

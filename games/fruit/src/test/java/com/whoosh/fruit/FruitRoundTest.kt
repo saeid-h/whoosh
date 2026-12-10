@@ -20,8 +20,7 @@ class FruitRoundTest {
     private val dt = 1f / 60
     private val size = 0.18f
 
-    private fun player(slot: Int, people: Int, vararg hands: Hand): Player {
-        val x = Stage.WIDTH * (slot + 0.5f) / people
+    private fun player(slot: Int, people: Int, vararg hands: Hand, x: Float = Stage.WIDTH * (slot + 0.5f) / people): Player {
         val points = MutableList(Joint.COUNT) { Point(Vec2(x, 0.5f), 1f) }
         points[Joint.LEFT_SHOULDER] = Point(Vec2(x - size / 2, 0.5f), 1f)
         points[Joint.RIGHT_SHOULDER] = Point(Vec2(x + size / 2, 0.5f), 1f)
@@ -47,6 +46,7 @@ class FruitRoundTest {
         hitInk: Boolean = false,
         seed: Int = 1,
         delayS: Float = 0f,
+        present: List<Int> = (0 until people).toList(),
     ): Pair<FruitRound, List<Happening>> {
         val random = Random(seed)
         val round = FruitRound(level, people, Random(seed), delayS)
@@ -54,7 +54,7 @@ class FruitRoundTest {
         val doomed = HashMap<Int, Boolean>()
         var tick = 0
         while (!round.over && tick < 6000) {
-            val players = (0 until people).map { slot ->
+            val players = present.map { slot ->
                 val aim = round.flying.firstOrNull { thing ->
                     thing.kind == Kind.GIANT && tick % 12 < 6 ||
                         thing.kind != Kind.GIANT && thing.slot == slot && thing.age > 0.8f &&
@@ -90,6 +90,24 @@ class FruitRoundTest {
             val finished = tops.values.toList().dropLast(4 * people)
             assertTrue("height", finished.all { it > 0.5f - size * 1.5f && it < 0.5f + size * 0.6f })
         }
+    }
+
+    @Test
+    fun aPartyOfFourWithTwoThereCanStillWinThreeStars() {
+        val (round, all) = play(Level.KID, people = 4, present = listOf(1, 3))
+        assertEquals(3, stars(all))
+        assertTrue("${round.colour}", round.colour > 0.95f)
+    }
+
+    @Test
+    fun aPartyStandingCloseTogetherStillGetsFruit() {
+        // The middle one's part of the stage is narrower than a fruit.
+        val middle = Stage.WIDTH / 2
+        val players = listOf(-0.05f, 0f, 0.05f).mapIndexed { slot, off -> player(slot, 4, x = middle + off) }
+        val round = FruitRound(Level.KID, 4, Random(5))
+        val launched = (1..60 * 20).flatMap { round.update(dt, players, false) }.filterIsInstance<Happening.Launched>()
+        assertTrue(launched.any { it.what.slot == 1 })
+        assertTrue(launched.all { it.what.at.x in 0f..Stage.WIDTH })
     }
 
     @Test

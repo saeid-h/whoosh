@@ -169,19 +169,22 @@ class BookScreen : Menu() {
         super.enter(hand)
     }
 
-    override val fixed = Vec2(Stage.WIDTH / 2, 0.9f)
-
+    // Home above the head, like every choice; the pages, which are only looked at, sit below it.
     override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(0f, 0f), 0.085f, { h, at -> disc(h, at, 0.085f, Tokens.PAINT[4]); home(h, at, 0.65f) }) { it.go(Hub()) },
+        Item(Spots.at(0f, HOME_Y), 0.085f, { h, at -> disc(h, at, 0.085f, Tokens.PAINT[4]); home(h, at, 0.65f) }, Tokens.PAINT[4], HOME_SIGN) { it.go(Hub()) },
     )
 
     override fun drawExtra(hand: Stagehand, players: List<com.whoosh.game.Player>) {
         val width = 0.385f
         repeat(Book.PICTURES) { i ->
-            val at = Vec2(Stage.WIDTH / 2 + (i % 4 - 1.5f) * (width + 0.035f), 0.22f + (i / 4) * 0.33f)
+            val at = Vec2(Stage.WIDTH / 2 + (i % 4 - 1.5f) * (width + 0.035f), 0.42f + (i / 4) * 0.28f)
             hand.comic.draw(hand.kit, i, at, width, Book.colour(i, stars), hand.now)
         }
-        hand.kit.painter.star(Vec2(Stage.WIDTH / 2 - 0.3f, 0.82f), 0.05f, Tokens.GOOD)
-        hand.kit.say(stars.toString(), Vec2(Stage.WIDTH / 2 - 0.22f, 0.82f), 0.1f, align = 0f)
+        hand.kit.painter.star(Vec2(Stage.WIDTH / 2 + 0.2f, HOME_Y), 0.05f, Tokens.GOOD)
+        hand.kit.say(stars.toString(), Vec2(Stage.WIDTH / 2 + 0.28f, HOME_Y), 0.1f, align = 0f)
+    }
+
+    private companion object {
+        const val HOME_Y = 0.15f
     }
 }

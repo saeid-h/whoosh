@@ -3,6 +3,50 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-11-26: `feat/m10-party-mode` (milestone 10)
+
+- A party for up to four who come and go, in every game: colour shared among those present, parts of
+  the picture that follow where players stand, players 3 and 4 in sky blue and purple, no hero picking.
+- First party on the phone: crowded players crashed Juice Storm (fixed), and the phone reached severe
+  heat in ten minutes, so a party now tracks at half speed and severe heat slows tracking further
+  (ADR 0016).
+- Left open: four real people, heat with the new pace, a play-test.
+
+## 2026-11-26: `feat/m9-tracking-follows-people` (milestone 9)
+
+- Each player has a follower around where they were; the whole picture is searched only while somebody
+  is missing. Heroes stay with their person across sides; a lost player sees where to come back.
+- Left open: everything with real people (a bystander, crossing, someone walking in front, four
+  people), heat over a session, the TV.
+
+## 2026-11-26: `feat/m12-freeze` (milestone 12)
+
+- Freeze Party (working title): dance to your song; when it stops, strike the hero's pose. Six poses
+  in Kid, nine in Hero; a new `freeze` voice line. The hub shows four games a page.
+- Left open: a real dancer (tolerances, mirror copying), two people, the TV, the `freeze` recording,
+  the name, a play-test.
+
+## 2026-11-26: `feat/m11-runner` (milestone 11)
+
+- Splash Dash (working title): run in place down a painted path, jump hurdles, duck bars, step round
+  puddles, catch drops, fill a paint pot at the end. The hub shows five cards.
+- Left open: a real runner (thresholds, knees seen at play distance), two people, the TV, the name, a
+  play-test.
+
+## 2026-11-26: `feat/m8-phone-remote` (milestone 8)
+
+- A parent setting, off by default, shows the TV's choices on the phone to touch: menus, pause, resume
+  and home. Seen working over Smart View on the Roku TV.
+- Left open: the game cards' colours on the remote (seen grey before the change, not after), heat over
+  a long session with the remote on, a play-test.
+
+## 2026-11-26: `fix/m7-menus-and-defaults` (milestone 7)
+
+- Menus stand still in fixed places at shoulder height and above; the rear camera stays after two
+  players; how many, level, hero and song take their default after 10 s.
+- Left open: the places tuned with a real child, the camera after a real two-player round, the
+  shrinking ring seen on the phone, the TV, a play-test.
+
 ## 2026-11-25: `feat/hero-swords` (milestone 2)
 
 - A toy sword for each hero in Juice Storm; it cuts fruit beyond the hand, ink only meets the hand.

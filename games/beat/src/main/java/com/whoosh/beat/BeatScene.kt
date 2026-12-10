@@ -216,7 +216,7 @@ internal class BeatScene(
         }
     }
 
-    private fun playerTint(slot: Int) = if (slot == 0) Tokens.P1 else Tokens.P2
+    private fun playerTint(slot: Int) = Tokens.player(slot)
 
     /** Blot's helpers at the front, bouncing to the beat. */
     private fun drawCrowd() {

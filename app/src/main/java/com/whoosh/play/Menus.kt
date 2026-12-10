@@ -9,6 +9,7 @@ import com.whoosh.game.Player
 import com.whoosh.game.Stage
 import com.whoosh.game.Vec2
 import com.whoosh.render.Painter
+import com.whoosh.ui.AutoChoice
 import com.whoosh.ui.Game
 import com.whoosh.ui.HoldTimer
 import com.whoosh.ui.Tokens
@@ -22,28 +23,62 @@ fun drawHands(painter: Painter, players: List<Player>) {
     for (p in players) for (h in p.hands) painter.hand(h.side, h.at, p.body.scale * 0.2f)
 }
 
+/**
+ * Where choices stand: always the same places, never where the player happens to be, so that a menu
+ * does not move. All of them are at shoulder height or above, where raised hands are; the framing
+ * leaves room for the arms above the head, and a hand hanging down would choose by accident.
+ */
+object Spots {
+    /** Above the head. */
+    const val HIGH = 0.17f
+
+    /** Shoulder height: no choice stands lower. */
+    const val LEVEL = 0.45f
+
+    /** Four across, from the middle. */
+    val FOUR = floatArrayOf(-0.57f, -0.19f, 0.19f, 0.57f)
+
+    /** Up to four across, from the middle, as far apart as [FOUR]: fewer stay in the middle. */
+    fun row(count: Int): List<Float> = List(count) { (it - (count - 1) / 2f) * (FOUR[1] - FOUR[0]) }
+
+    /** Above the head and between the middle ones below: the comic book, and a page arrow beside it. */
+    const val BESIDE = 0.38f
+
+    /** Above the head for a full-size target, which needs a little more room from the top than the book. */
+    const val ABOVE = 0.18f
+
+    /** Two across, from the middle. */
+    const val TWO = 0.30f
+
+    fun at(fromMiddle: Float, y: Float) = Vec2(Stage.WIDTH / 2 + fromMiddle, y)
+}
+
 /** A choice among pictures, by holding a hand on one or by touching the phone. */
 abstract class Menu : Screen {
     protected class Item(
-        val offset: Vec2,
+        val at: Vec2,
         val radius: Float,
         val draw: (Stagehand, Vec2) -> Unit,
+        /** How the phone remote shows it: the colour it has on the stage, and a word or sign. */
+        val tint: Int = Tokens.QUIET,
+        val label: String? = null,
         val choose: (Stagehand) -> Unit,
     ) {
         val timer = HoldTimer()
     }
 
     private var items = emptyList<Item>()
-    private var middle = Vec2(Stage.WIDTH / 2, 0.46f)
-    private var placed = false
+    private var remote = emptyList<Target>()
+    private var fallback: Int? = null
+    private val auto = AutoChoice()
 
     protected abstract fun items(hand: Stagehand): List<Item>
 
-    /** Whose hands choose, and around whom the choices stand. */
+    /** Whose hands choose. */
     protected open fun who(players: List<Player>) = players
 
-    /** A place for the choices that does not depend on the player. */
-    protected open val fixed: Vec2? = null
+    /** The item that chooses itself when nobody chooses; null waits for a real choice. */
+    protected open fun default(hand: Stagehand): Int? = null
 
     /** Which item a hand is on, whenever that changes. */
     protected open fun hovered(hand: Stagehand, index: Int?) = Unit
@@ -59,14 +94,17 @@ abstract class Menu : Screen {
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         items = items(hand)
+        fallback = default(hand)
+        remote = items.map { Target(it.at, it.radius, it.tint, it.label) }
     }
+
+    override fun targets() = remote
 
     override fun update(
         hand: Stagehand, dt: Float, players: List<Player>, fresh: Boolean, timeNs: Long, tap: Vec2?,
     ) {
         val choosing = who(players)
         choosing.firstOrNull()?.let { latest = it }
-        place(choosing)
         val hands = choosing.flatMap { p -> p.hands.map { it.at } }
         val now = items.indexOfFirst { item -> item.timer.part > 0f }.takeIf { it >= 0 }
         if (now != over) {
@@ -74,54 +112,34 @@ abstract class Menu : Screen {
             hovered(hand, now)
         }
         for (item in items) {
-            val at = at(item)
-            val touched = tap != null && (tap - at).length <= item.radius * 1.2f
-            if (item.timer.update(dt, hands, at, item.radius * 1.1f) || touched) {
+            val touched = tap != null && (tap - item.at).length <= item.radius * 1.2f
+            if (item.timer.update(dt, hands, item.at, item.radius * 1.1f) || touched) {
                 hand.kit.sounds.play(Sfx.CHOOSE)
                 return item.choose(hand)
             }
+        }
+        val chosen = fallback ?: return
+        if (auto.update(dt, choosing.isNotEmpty(), deciding = now != null)) {
+            hand.kit.sounds.play(Sfx.CHOOSE)
+            items[chosen].choose(hand)
         }
     }
 
     override fun draw(hand: Stagehand, players: List<Player>) {
         drawExtra(hand, players)
-        for (item in items) {
-            val at = at(item)
+        items.forEachIndexed { i, item ->
+            val at = item.at
             item.draw(hand, at)
             if (item.timer.part > 0f) {
                 hand.kit.painter.ring(at, item.radius * 1.18f, 0.034f, Tokens.INK)
                 hand.kit.painter.ring(at, item.radius * 1.18f, 0.02f, Tokens.GOOD, item.timer.part)
+            } else if (i == fallback && auto.part > 0f) {
+                // The time left, shrinking: this one comes next unless someone chooses.
+                hand.kit.painter.ring(at, item.radius * 1.3f, 0.026f, Tokens.INK)
+                hand.kit.painter.ring(at, item.radius * 1.3f, 0.014f, Tokens.PAPER, 1f - auto.part)
             }
         }
         drawHands(hand.kit.painter, players)
-    }
-
-    /**
-     * Once, around the first player, so that a child reaches everything without stepping. It then
-     * stays put: targets that follow the body cannot be pointed at.
-     */
-    private fun place(players: List<Player>) {
-        fixed?.let {
-            middle = it
-            placed = true
-        }
-        if (placed) return
-        val body = players.firstOrNull()?.body ?: return
-        placed = true
-        val wide = items.maxOf { kotlin.math.abs(it.offset.x) + it.radius } + 0.05f
-        val low = items.maxOf { it.offset.y + it.radius } + 0.1f
-        val high = maxOf(0.36f, -items.minOf { it.offset.y - it.radius } + EDGE)
-        middle = Vec2(
-            body.shoulders.x.coerceIn(wide.coerceAtMost(Stage.WIDTH / 2), (Stage.WIDTH - wide).coerceAtLeast(Stage.WIDTH / 2)),
-            (body.shoulders.y - 0.08f).coerceIn(high, (1f - low).coerceAtLeast(high)),
-        )
-    }
-
-    private fun at(item: Item) = middle + item.offset
-
-    private companion object {
-        /** DESIGN.md: the outer 5 % of the picture holds nothing that matters. */
-        const val EDGE = 0.05f
     }
 
     protected fun disc(hand: Stagehand, at: Vec2, radius: Float, colour: Int) {
@@ -144,42 +162,69 @@ abstract class Menu : Screen {
     }
 }
 
-/** What will be played. */
+/** What will be played. [people] is one, two, or [PARTY]. */
 data class Plan(val game: Game, val people: Int = 1, val level: Level = Level.KID, val song: Song? = null)
 
-/** The family of games. */
-class Hub : Menu() {
+/** A party: up to four players, who come and go as they like (ADR 0013). */
+const val PARTY = 4
+
+/**
+ * The family of games, four to a page: more would not fit in one row at shoulder height. An arrow above
+ * the head turns the page.
+ */
+class Hub(private val page: Int = 0) : Menu() {
+    // The camera stays as it is: after two players it is still turned round, until one is chosen.
     override fun enter(hand: Stagehand) {
-        hand.setPeople(1)
         hand.music(Mood.HUB)
-        hand.kit.voice.say(Line.WELCOME)
+        if (page == 0) hand.kit.voice.say(Line.WELCOME)
         super.enter(hand)
     }
 
     override fun items(hand: Stagehand): List<Item> {
-        // Above the head, for a raised hand: the four cards take the places beside the player.
-        val book = Item(Vec2(0f, -0.33f), BOOK, { h, at ->
+        // Above the head, for a raised hand.
+        val book = Item(Spots.at(0f, Spots.HIGH), BOOK, { h, at ->
             disc(h, at, BOOK, Tokens.PAINT[2])
             val k = BOOK / 0.11f
             for (side in listOf(-1f, 1f)) {
                 h.kit.painter.rect(at.x + (if (side < 0) -0.074f else 0.003f) * k, at.y - 0.055f * k, 0.071f * k, 0.11f * k, Tokens.INK)
                 h.kit.painter.rect(at.x + (if (side < 0) -0.068f else 0.009f) * k, at.y - 0.049f * k, 0.059f * k, 0.098f * k, Tokens.PAPER)
             }
-        }) { it.go(BookScreen()) }
-        // Beside the player, two by two: in one row the outer cards would be out of a child's reach.
-        return hand.games.mapIndexed { i, game ->
-            Item(Vec2(if (i % 2 == 0) -0.38f else 0.38f, if (i < 2) -0.18f else 0.22f), CARD, { h, at ->
+        }, Tokens.PAINT[2], BOOK_SIGN) { it.go(BookScreen()) }
+        // One row at shoulder height: a second row would be down at the waist. The outer cards may
+        // take a step.
+        val pages = hand.games.chunked(PER_PAGE)
+        val shown = pages[page % pages.size]
+        val row = Spots.row(shown.size)
+        val cards = shown.mapIndexed { i, game ->
+            Item(Spots.at(row[i], Spots.LEVEL), CARD, { h, at ->
                 game.drawCard(h.kit, at, CARD, h.now)
-                h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.05f), 0.08f)
-            }) { it.go(HowMany(Plan(game))) }
-        } + book
+                h.kit.say(h.title(game.title), at + Vec2(0f, CARD + 0.045f), TITLE)
+            }, game.colour, hand.title(game.title)) { it.go(HowMany(Plan(game))) }
+        }
+        if (pages.size < 2) return cards + book
+        val turn = Item(Spots.at(Spots.BESIDE, Spots.HIGH), ARROW, { h, at ->
+            disc(h, at, ARROW, Tokens.PAINT[3])
+            h.kit.painter.triangle(at + Vec2(-0.03f, -0.045f), at + Vec2(0.05f, 0f), at + Vec2(-0.03f, 0.045f), Tokens.PAPER)
+        }, Tokens.PAINT[3], NEXT_SIGN) { it.go(Hub((page + 1) % pages.size)) }
+        return cards + book + turn
     }
 
     private companion object {
+        const val PER_PAGE = 4
         const val CARD = 0.14f
-        const val BOOK = 0.11f
+        const val BOOK = 0.1f
+        const val ARROW = 0.085f
+        const val TITLE = 0.07f
     }
 }
+
+/** Signs on the phone remote, the same in every language. */
+const val BOOK_SIGN = "📖"
+const val HOME_SIGN = "⌂"
+const val AGAIN_SIGN = "↻"
+const val NEXT_SIGN = "▶"
+const val PAUSE_SIGN = "II"
+const val PARTY_SIGN = "🎉"
 
 class HowMany(private val plan: Plan) : Menu() {
     override fun enter(hand: Stagehand) {
@@ -187,22 +232,51 @@ class HowMany(private val plan: Plan) : Menu() {
         super.enter(hand)
     }
 
-    override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(-0.30f, 0f), Tokens.TARGET, { h, at ->
-            disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
-            person(h, at, 0.13f, Tokens.P1)
-        }) { it.go(Difficulty(plan.copy(people = 1))) },
-        Item(Vec2(0.30f, 0f), Tokens.TARGET, { h, at ->
-            disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
-            person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
-            person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
-        }) { it.go(Difficulty(plan.copy(people = 2))) },
-    )
+    // One and two beside the body; the party above the head, hands up. Three in a row would put the
+    // middle one over the face of a child standing in the middle.
+    override fun items(hand: Stagehand): List<Item> {
+        return listOf(
+            Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
+                disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
+                person(h, at, 0.13f, Tokens.P1)
+            }, Tokens.PAINT[4], "1") { choose(it, 1) },
+            Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
+                disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
+                person(h, at - Vec2(0.055f, 0f), 0.11f, Tokens.P1)
+                person(h, at + Vec2(0.055f, 0f), 0.11f, Tokens.P2)
+            }, Tokens.PAINT[3], "2") { choose(it, 2) },
+            // A crowd: two behind, two in front.
+            Item(Spots.at(0f, Spots.ABOVE), Tokens.TARGET, { h, at ->
+                disc(h, at, Tokens.TARGET, Tokens.PAINT[1])
+                person(h, at + Vec2(-0.04f, -0.035f), 0.08f, Tokens.P3)
+                person(h, at + Vec2(0.04f, -0.035f), 0.08f, Tokens.P4)
+                person(h, at + Vec2(-0.05f, 0.03f), 0.09f, Tokens.P1)
+                person(h, at + Vec2(0.05f, 0.03f), 0.09f, Tokens.P2)
+            }, Tokens.PAINT[1], PARTY_SIGN) { choose(it, PARTY) },
+        )
+    }
+
+    override fun default(hand: Stagehand) = COUNTS.indexOf(hand.lastPeople).takeIf { it >= 0 }
+
+    private fun choose(hand: Stagehand, people: Int) {
+        hand.lastPeople = people
+        hand.go(Difficulty(plan.copy(people = people)))
+    }
+
+    private companion object {
+        val COUNTS = listOf(1, 2, PARTY)
+    }
 }
 
 class Difficulty(private val plan: Plan) : Menu() {
-    private fun next(level: Level): Screen =
-        PickHero(plan.copy(level = level))
+    /** A party keeps each slot's own hero: four turns at picking would keep everybody waiting. */
+    private fun next(hand: Stagehand, level: Level) {
+        hand.lastLevel = level
+        val chosen = plan.copy(level = level)
+        hand.go(if (chosen.people == PARTY) afterHeroes(chosen) else PickHero(chosen))
+    }
+
+    override fun default(hand: Stagehand) = hand.lastLevel.ordinal
 
     override fun enter(hand: Stagehand) {
         hand.kit.voice.say(Line.KID_OR_HERO, matters = true)
@@ -210,14 +284,14 @@ class Difficulty(private val plan: Plan) : Menu() {
     }
 
     override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(-0.30f, 0f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(-Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[2])
             h.kit.painter.star(at, 0.075f, Tokens.PAPER)
-        }) { it.go(next(Level.KID)) },
-        Item(Vec2(0.30f, 0f), Tokens.TARGET, { h, at ->
+        }, Tokens.PAINT[2], "★") { next(it, Level.KID) },
+        Item(Spots.at(Spots.TWO, Spots.LEVEL), Tokens.TARGET, { h, at ->
             h.kit.painter.burst(at, Tokens.TARGET * 1.15f, Tokens.P1)
             repeat(3) { i -> h.kit.painter.heart(at + Vec2((i - 1) * 0.07f, 0f), 0.024f, Tokens.PAPER) }
-        }) { it.go(next(Level.HERO)) },
+        }, Tokens.P1, "♥♥♥") { next(it, Level.HERO) },
     )
 }
 
@@ -237,15 +311,15 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
     }
 
     override fun items(hand: Stagehand) = listOf(
-        Item(Vec2(-0.42f, 0.2f), Tokens.TARGET, { h, at ->
+        Item(Spots.at(-AGAIN_HOME, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[3])
             h.kit.painter.ring(at, 0.06f, 0.026f, Tokens.PAPER, 0.8f)
             h.kit.painter.triangle(at + Vec2(-0.095f, -0.03f), at + Vec2(-0.02f, -0.03f), at + Vec2(-0.06f, -0.085f), Tokens.PAPER)
-        }) { it.go(if (plan.game.needsSong) PickSong(plan) else StepIn(plan)) },
-        Item(Vec2(0.42f, 0.2f), Tokens.TARGET, { h, at ->
+        }, Tokens.PAINT[3], AGAIN_SIGN) { it.go(if (plan.game.needsSong) PickSong(plan) else StepIn(plan)) },
+        Item(Spots.at(AGAIN_HOME, Spots.LEVEL), Tokens.TARGET, { h, at ->
             disc(h, at, Tokens.TARGET, Tokens.PAINT[4])
             home(h, at)
-        }) { it.go(Hub()) },
+        }, Tokens.PAINT[4], HOME_SIGN) { it.go(Hub()) },
     )
 
     override fun update(
@@ -275,8 +349,8 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
     }
 
     override fun drawExtra(hand: Stagehand, players: List<Player>) {
-        // Beside the middle, so that it stays off the faces; the first player stands in the middle.
-        hand.comic.draw(hand.kit, Book.current(before), Vec2(0.36f, 0.27f), 0.56f, shown, hand.now)
+        // Up on the left, off the faces and clear of the two choices below it.
+        hand.comic.draw(hand.kit, Book.current(before), Vec2(0.32f, 0.21f), 0.46f, shown, hand.now)
         repeat(3) { i ->
             val at = Vec2(Stage.WIDTH - 0.62f + i * 0.22f, 0.2f)
             val grow = if (i < told) pop(age - i * STAR_S - 0.3f) else 1f
@@ -287,6 +361,7 @@ class Result(private val plan: Plan, private val stars: Int) : Menu() {
     private companion object {
         const val CALM_S = 2.2f
         const val STAR_S = 0.45f
+        const val AGAIN_HOME = 0.2f
     }
 }
 

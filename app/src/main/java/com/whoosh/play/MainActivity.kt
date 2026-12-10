@@ -34,6 +34,8 @@ import com.whoosh.audio.Sounds
 import com.whoosh.audio.Voice
 import com.whoosh.beat.BeatGame
 import com.whoosh.bop.BopGame
+import com.whoosh.freeze.FreezeGame
+import com.whoosh.run.RunGame
 import com.whoosh.dance.DanceGame
 import com.whoosh.fruit.FruitGame
 import com.whoosh.game.LagMeter
@@ -63,6 +65,8 @@ class MainActivity : ComponentActivity() {
     private var taping by mutableStateOf(false)
     @Volatile private var delayMs = 0
     private var musicOn by mutableStateOf(true)
+    private var remoteOn by mutableStateOf(false)
+    private var targets by mutableStateOf(emptyList<Target>())
     private val settings by lazy { getSharedPreferences("whoosh", MODE_PRIVATE) }
 
     private val power by lazy { getSystemService(PowerManager::class.java) }
@@ -100,6 +104,7 @@ class MainActivity : ComponentActivity() {
         deck.muted = quiet
         musicOn = settings.getBoolean(MUSIC, true) && !quiet
         music.on = musicOn
+        remoteOn = settings.getBoolean(REMOTE, false)
         mirror = newMirror()
         scene = WhooshScene(
             face = checkNotNull(ResourcesCompat.getFont(this, font)),
@@ -120,6 +125,7 @@ class MainActivity : ComponentActivity() {
             onMusic = { mood -> runOnUiThread { music.play(mood) } },
             isDark = { session.dark },
             onLively = { lively -> runOnUiThread { session.lively = lively } },
+            onTargets = { now -> runOnUiThread { targets = now } },
         )
         stage = GlStage(scene)
         session = Session(this, scene::offer) { runOnUiThread { problem = it } }
@@ -132,7 +138,7 @@ class MainActivity : ComponentActivity() {
         allowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         setContent {
             ParentPanel(
-                PanelState(choice, allowed, problem, tvName, lag, taping, musicOn, debuggable),
+                PanelState(choice, allowed, problem, tvName, lag, taping, musicOn, debuggable, remoteOn, targets),
                 stage,
                 PanelActions(
                     onTap = scene::tap,
@@ -140,6 +146,7 @@ class MainActivity : ComponentActivity() {
                     onConnectTv = ::connectTv,
                     onMirror = { mirror = newMirror(); scene.request(mirror) },
                     onMusic = ::toggleMusic,
+                    onRemote = ::toggleRemote,
                     onLanguage = ::switchLanguage,
                     onAddSong = { pickSong.launch(arrayOf("audio/*")) },
                     onForgetSongs = shelf::removeOwn,
@@ -234,6 +241,11 @@ class MainActivity : ComponentActivity() {
         settings.edit { putBoolean(MUSIC, musicOn) }
     }
 
+    private fun toggleRemote() {
+        remoteOn = !remoteOn
+        settings.edit { putBoolean(REMOTE, remoteOn) }
+    }
+
     /** Measured per output. Until then a guess, which the beat game's wide Kid window forgives. */
     private fun storedDelay(): Int =
         settings.getInt(DELAY + (tvName ?: "phone"), if (tvName == null) GUESS_PHONE_MS else GUESS_TV_MS)
@@ -256,13 +268,15 @@ class MainActivity : ComponentActivity() {
     /** Test builds can jump to a round: `--es screen fruit --es level hero`. */
     private fun firstScreen(): Screen {
         val level = if (intent.getStringExtra("level") == "hero") Level.HERO else Level.KID
-        val people = intent.getIntExtra("people", 1).coerceIn(1, 2)
+        val people = peopleFromIntent()
         return when (if (debuggable) intent.getStringExtra("screen") else null) {
             "mirror" -> mirror
             "fruit" -> StepIn(Plan(GAMES[0], people, level))
             "beat" -> StepIn(Plan(GAMES[1], people, level, shelf.songs.first()))
             "dance" -> StepIn(Plan(GAMES[2], people, level, shelf.songs.first()))
             "bop" -> StepIn(Plan(GAMES[3], people, level))
+            "run" -> StepIn(Plan(GAMES[4], people, level))
+            "freeze" -> StepIn(Plan(GAMES[5], people, level, shelf.songs.first()))
             "hero" -> PickHero(Plan(GAMES[0], people, level))
             "book" -> BookScreen()
             "result" -> Result(Plan(GAMES[0], people, level), intent.getIntExtra("stars", 3).coerceIn(1, 3))
@@ -277,11 +291,14 @@ class MainActivity : ComponentActivity() {
         taping = false
     }
 
+    /** One, two, or anything more for a party: `--ei people 4`. */
+    private fun peopleFromIntent(): Int = intent.getIntExtra("people", 1).let { if (it > 2) PARTY else it.coerceAtLeast(1) }
+
     /** Test builds can be started on a script: `--es source scripted --ei people 2`. */
     private fun fromIntent(): Choice {
         if (!debuggable) return Choice()
         return Choice(
-            people = intent.getIntExtra("people", 1).coerceIn(1, 2),
+            people = peopleFromIntent(),
             source = SourceKind.entries.firstOrNull {
                 it.name.equals(intent.getStringExtra("source"), ignoreCase = true)
             } ?: SourceKind.CAMERA,
@@ -316,9 +333,10 @@ class MainActivity : ComponentActivity() {
 }
 
 /** The family. A new game is one module and one line here. */
-private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame(), BopGame())
+private val GAMES: List<Game> = listOf(FruitGame(), BeatGame(), DanceGame(), BopGame(), RunGame(), FreezeGame())
 
 private const val MUSIC = "music"
+private const val REMOTE = "remote"
 private const val DELAY = "delay:"
 private const val GUESS_PHONE_MS = 120
 private const val GUESS_TV_MS = 300

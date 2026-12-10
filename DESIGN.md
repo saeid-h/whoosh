@@ -38,7 +38,7 @@ level, mode, tune or look.
 | --- | --- |
 | `ink`, `paper` | Lines, and the black-and-white world |
 | `left`, `right` | The player's left hand is blue, the right hand orange, everywhere; always paired with a shape (circle for left, diamond for right) |
-| `p1`, `p2` | Player 1 and player 2, taken from their hero |
+| `p1` to `p4` | Players 1 to 4 (3 and 4 only in a party): red, green, sky blue, purple |
 | `good`, `quiet` | Reward, and a calm miss |
 | `paint1` to `paint6` | Fruit and paint colours |
 
@@ -81,8 +81,13 @@ always behind them; it comes off when the phone is hot.
 ## Hands and menus
 
 - Choose by holding a hand on a target; a ring fills for 1.2 s. Moving off cancels.
-- Targets are at least 220 px wide at 1080p, at least 40 px apart, and inside the area a child can
-  reach without stepping.
+- Targets are at least 220 px wide at 1080p and at least 40 px apart. They stand in the same fixed
+  places on every menu, never where the player happens to be: players step to them. They are at
+  shoulder height or above, where raised hands are; nothing to choose is in the lower part of the
+  picture, where a hanging hand would choose by accident.
+- Where a choice has a default (how many, kid or hero, the hero, the song), a shrinking ring around it
+  shows it taking itself after 10 s with nobody choosing; a hand on any choice starts the wait over.
+  The hub and the screen after a round have no default.
 - Pause needs a 2 s hold and then a confirmation. A phone tap always works too.
 - Keep the outer 5 % of the TV picture free of anything that matters.
 
@@ -93,12 +98,14 @@ picture of what to do (step back, come closer, more light, turn the phone).
 
 | Screen | Notes |
 | --- | --- |
-| Hub | One large picture card per game, beside the player in two columns; the comic book above the head |
-| One or two | Two silhouettes; two players asks to turn the phone around |
+| Hub | One large picture card per game, four to a page in a row at shoulder height; the comic book above the head, and beside it an arrow that turns the page |
+| One, two or a party | One silhouette, two, or a crowd of four; two players and a party ask to turn the phone around; a party picks no heroes |
 | Step in | A ring on the floor per player; locks when the upper body is seen and still |
 | Hero pick | Each player's 3D hero copies their moves |
 | Countdown, round, stars | No loading screens between them |
 | Boxing | Balloons with faces wait beside and above the player, never in front; an ink ball shakes with an arrow before it comes |
+| Running | The path's edges run beside the player; what crosses the path shows only near the feet or above the head; arrows on the edges say up, down or aside |
+| Freeze | The music stops, the hero grows with a burst behind and a ring that runs out; stars circle whoever froze |
 | Dance turns | Eyes mean watch, a dancer means you; four dots count the beats; an arrow points at whoever dances |
 | Comic panel | The panel fills with the colours just won |
 
@@ -106,6 +113,9 @@ picture of what to do (step back, come closer, more light, turn the phone).
 
 On the phone, by touch, in plain Material 3: volumes, music choice, language, levels, connecting a TV, TV test, songs
 from the phone, credits, delete recordings. Dim while a game runs on the TV.
+
+With the remote setting on (off by default) and a TV connected, the phone shows the TV's choices as
+circles in the same places and colours, with a sign or name. Touching one chooses it (ADR 0011).
 
 ## Motion and safety
 

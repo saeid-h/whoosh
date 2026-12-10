@@ -33,7 +33,10 @@ class StepIn(private val plan: Plan) : Screen {
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
         hand.setPeople(people)
-        hand.kit.voice.say(Line.STEP_IN)
+        // However a party got here, its players 3 and 4 wear heroes of their own.
+        if (people == PARTY) hand.progress.dressParty(PARTY)
+        // A party picks no heroes, so nobody has asked yet for the phone to be turned round.
+        hand.kit.voice.say(if (people == PARTY) Line.TURN_PHONE else Line.STEP_IN)
         hand.music(if (plan.song != null) null else if (plan.level == Level.KID) Mood.KID else Mood.HERO)
         plan.song?.let(hand.kit.shelf::prepare)
     }
@@ -47,7 +50,9 @@ class StepIn(private val plan: Plan) : Screen {
             helped = age
             hand.kit.voice.say(if (hand.dark()) Line.MORE_LIGHT else if (players.isEmpty()) Line.STEP_IN else Line.STEP_BACK)
         }
-        val all = players.size == people && players.all { it.hands.isNotEmpty() }
+        // A party starts with whoever is there; others may join during the round.
+        val enough = if (people == PARTY) players.isNotEmpty() else players.size == people
+        val all = enough && players.all { it.hands.isNotEmpty() }
         val song = plan.song
         if (song != null && hand.kit.shelf.hopeless(song)) return hand.go(PickSong(plan))
         songReady = song == null || hand.kit.shelf.beats(song) != null
@@ -76,12 +81,12 @@ class StepIn(private val plan: Plan) : Screen {
         for (slot in 0 until people) {
             val here = players.any { it.slot == slot }
             val at = Vec2(Stage.WIDTH * (slot + 0.5f) / people, 0.9f)
-            val tint = if (!here) Tokens.QUIET else if (slot == 0) Tokens.P1 else Tokens.P2
+            val tint = if (!here) Tokens.QUIET else Tokens.player(slot)
             val grow = 1f + if (here) 0f else 0.08f * sin(age * 5f)
             painter.ring(at, 0.16f * grow, 0.045f, Tokens.INK)
             painter.ring(at, 0.16f * grow, 0.028f, tint)
         }
-        if (people == 2 && players.isEmpty()) drawTurnPhone(hand, age)
+        if (people > 1 && players.isEmpty()) drawTurnPhone(hand, age)
         // Finding the beats of a new song takes a few seconds.
         if (!songReady) PickSong.record(hand, Vec2(Stage.WIDTH / 2, 0.4f), 0.16f, Tokens.GOOD, age * 2)
         drawHands(painter, players)
@@ -109,10 +114,13 @@ class Playing(private val plan: Plan) : Screen {
     private val pause = HoldTimer(Tokens.PAUSE_HOLD_S)
     private val resume = HoldTimer()
     private val home = HoldTimer()
+    private val absence = Absence(plan.people)
 
     override val lively get() = true
 
     override val colour: Float get() = round?.colour ?: 0f
+
+    override fun targets() = if (paused) WHEN_PAUSED else PLAYING
 
     override fun enter(hand: Stagehand) {
         hand.kit.paint.clear()
@@ -144,14 +152,23 @@ class Playing(private val plan: Plan) : Screen {
             return
         }
         val playing = round ?: return
-        playing.update(dt, players, fresh, timeNs)
+        absence.update(dt, players)
+        playing.update(dt, inRound(players), fresh, timeNs)
         playing.stars?.let { hand.go(Result(plan, it)) }
     }
 
+    /**
+     * When the number of players changes, the old camera's last picture is shown until the new camera
+     * sends its first, and it may hold a player the round has no room for.
+     */
+    private fun inRound(players: List<Player>) = players.filter { it.slot < plan.people }
+
     override fun draw(hand: Stagehand, players: List<Player>) {
-        round?.draw(players)
+        round?.draw(inRound(players))
         val painter = hand.kit.painter
         if (paused) return drawPaused(hand, players)
+        // A party comes and goes as it likes: nobody is called back.
+        if (plan.people != PARTY) for ((slot, at) in absence.missing()) drawComeBack(hand, at, Tokens.player(slot))
         painter.disc(CORNER, 0.05f, Tokens.INK)
         for (x in listOf(-0.016f, 0.016f)) painter.rect(CORNER.x + x - 0.008f, CORNER.y - 0.022f, 0.016f, 0.044f, Tokens.PAPER)
         if (pause.part > 0f) painter.ring(CORNER, 0.062f, 0.016f, Tokens.GOOD, pause.part)
@@ -160,6 +177,16 @@ class Playing(private val plan: Plan) : Screen {
     override fun leave() {
         round?.release()
         round = null
+    }
+
+    /** A see-through figure in the player's colour, breathing where they were: their place waits. */
+    private fun drawComeBack(hand: Stagehand, shoulders: Vec2, colour: Int) {
+        val painter = hand.kit.painter
+        val faint = (colour and 0x00FFFFFF) or 0x99000000.toInt()
+        val grow = 1f + 0.08f * kotlin.math.sin(hand.now * 4f)
+        painter.disc(shoulders - Vec2(0f, 0.12f * grow), 0.06f * grow, faint)
+        painter.stick(shoulders, shoulders + Vec2(0f, 0.28f * grow), 0.11f * grow, faint)
+        painter.ring(shoulders + Vec2(0f, 0.06f), 0.24f * grow, 0.012f, Tokens.PAPER)
     }
 
     private fun drawPaused(hand: Stagehand, players: List<Player>) {
@@ -183,5 +210,12 @@ class Playing(private val plan: Plan) : Screen {
         const val CORNER_SIZE = 0.075f
         val RESUME = Vec2(Stage.WIDTH / 2 - 0.26f, 0.45f)
         val HOME = Vec2(Stage.WIDTH / 2 + 0.26f, 0.45f)
+
+        // Red on the remote: the stage's ink-dark button vanished against the phone's dark screen.
+        val PLAYING = listOf(Target(CORNER, CORNER_SIZE, Tokens.PAINT[0], PAUSE_SIGN))
+        val WHEN_PAUSED = listOf(
+            Target(RESUME, Tokens.TARGET, Tokens.PAINT[3], NEXT_SIGN),
+            Target(HOME, Tokens.TARGET, Tokens.PAINT[4], HOME_SIGN),
+        )
     }
 }

@@ -15,9 +15,10 @@ import kotlin.random.Random
 class BeatGame : Game {
     override val title = R.string.beat_title
     override val needsSong get() = true
+    override val colour = Tokens.PAINT[5]
 
     override fun drawCard(kit: Kit, at: Vec2, size: Float, time: Float) {
-        kit.painter.burst(at, size * 1.15f, Tokens.PAINT[5], turn = -time * 0.15f)
+        kit.painter.burst(at, size * 1.15f, colour, turn = -time * 0.15f)
         // Two drums take turns.
         val beat = abs(sin(time * 3f))
         drum(kit, at + Vec2(-size * 0.32f, size * 0.12f), size * (0.34f + 0.06f * beat), Tokens.LEFT, false)

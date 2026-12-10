@@ -167,7 +167,7 @@ internal class BopScene(
         val colour = Tokens.PAINT[random.nextInt(Tokens.PAINT.size)]
         spray(event.at, event.way * -1f, colour, 12, 0.12f)
         kit.paint.splat(event.at, 0.28f, random.nextFloat() * 6f)
-        kit.sounds.play(Sfx.BOING, 1f, 0.7f + 0.6f * (1f - event.left / (Rules.GIANT_HITS * people.toFloat())))
+        kit.sounds.play(Sfx.BOING, 1f, 0.7f + 0.6f * (1f - event.left / round.giantAll.toFloat()))
         if (event.left == 0) kaboom(round.giant?.at ?: at ?: Vec2(Stage.WIDTH / 2, 0.4f))
     }
 

@@ -12,6 +12,8 @@
   </string-array>
   <string name="music_off">Game music off (keep Spotify)</string>
   <string name="music_on">Game music on</string>
+  <string name="remote_on">Remote on the phone</string>
+  <string name="remote_off">No remote on the phone</string>
   <string name="add_song">Add my song</string>
   <string name="forget_songs">Forget my songs</string>
   <string name="language">فارسی</string>
@@ -35,6 +37,7 @@
   <string name="allow_camera">Allow the camera</string>
   <string name="one_player">One player</string>
   <string name="two_players">Two players (turn the phone)</string>
+  <string name="party">Party, up to four (turn the phone)</string>
   <string name="frame_again">Frame players</string>
   <string name="ink_or_colour">Ink / colour</string>
   <string name="zero_counts">Zero counts</string>

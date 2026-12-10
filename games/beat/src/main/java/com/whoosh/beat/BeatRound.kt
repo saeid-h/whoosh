@@ -45,13 +45,16 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
     private var missesInRow = 0
     private var hits = 0
 
+    /** Notes whose player was away: they count neither way. */
+    private var away = 0
+
     val score = IntArray(people)
     var hearts = feel.hearts
         private set
     var over = false
         private set
 
-    val colour: Float get() = if (notes.isEmpty()) 1f else hits.toFloat() / notes.size
+    val colour: Float get() = if (notes.size <= away) 1f else hits.toFloat() / (notes.size - away)
     val pending: List<Note> get() = open
 
     fun update(time: Float, players: List<Player>): List<BeatEvent> {
@@ -66,7 +69,7 @@ class BeatRound(val notes: List<Note>, private val end: Float, level: Level, peo
             if (off > feel.window) {
                 open.remove(note)
                 // Someone who stepped out is not blamed.
-                if (note.slot in here) miss(note, events)
+                if (note.slot in here) miss(note, events) else away++
             } else if (hit(note, players, time)) {
                 open.remove(note)
                 hits++
