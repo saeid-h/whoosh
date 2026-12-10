@@ -44,6 +44,9 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)      # macOS
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+A release is built on GitHub: pushing a tag `vX.Y.Z` builds, checks and signs the app and publishes
+`whoosh-X.Y.Z.apk` with that version's changelog entry ([ADR 0017](docs/decisions/0017-release-built-on-github.md)).
+
 ## Documentation
 
 - [Architecture](docs/architecture.md): the system and how a camera picture becomes a game.
