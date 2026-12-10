@@ -4,7 +4,15 @@ An offline Android app holding a family of camera motion games for a five-year-o
 player. The phone's camera watches the players, the TV shows them inside a comic, and their bodies
 are the controllers.
 
-> **Status:** rebuilding from scratch. Milestones and what is done: [`docs/roadmap.md`](docs/roadmap.md).
+> **Status:** 1.0.0 is [released](https://github.com/saeid-h/whoosh/releases); the games still wait for
+> their living-room play-tests. Milestones and what is done: [`docs/roadmap.md`](docs/roadmap.md).
+
+| | |
+| --- | --- |
+| ![Choosing how many play: one, two or a party, by reaching for a circle](docs/images/hub.jpg) | ![Juice Storm: a hero with toy swords slices flying fruit](docs/images/fruit.jpg) |
+| ![Bop Blot: two heroes box balloons and dodge ink](docs/images/bop.jpg) | ![Splash Dash: a party of four runs in place, past hurdles and ink](docs/images/run.jpg) |
+
+Pictures from scripted mode: drawn players instead of the camera, so no real person is shown.
 
 ## What is in it
 
