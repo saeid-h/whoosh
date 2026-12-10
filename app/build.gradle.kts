@@ -35,6 +35,7 @@ dependencies {
   implementation(project(":games:bop"))
   implementation(project(":games:dance"))
   implementation(project(":games:fruit"))
+  implementation(project(":games:run"))
 
   implementation(libs.androidx.activity.compose)
   implementation(platform(libs.androidx.compose.bom))

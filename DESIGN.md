@@ -104,6 +104,7 @@ picture of what to do (step back, come closer, more light, turn the phone).
 | Hero pick | Each player's 3D hero copies their moves |
 | Countdown, round, stars | No loading screens between them |
 | Boxing | Balloons with faces wait beside and above the player, never in front; an ink ball shakes with an arrow before it comes |
+| Running | The path's edges run beside the player; what crosses the path shows only near the feet or above the head; arrows on the edges say up, down or aside |
 | Dance turns | Eyes mean watch, a dancer means you; four dots count the beats; an arrow points at whoever dances |
 | Comic panel | The panel fills with the colours just won |
 

@@ -14,6 +14,7 @@ are the controllers.
 | Boom Beat (working title) | Hit drums that pop up around you on the beat of a bundled song or your own | playable, not yet play-tested |
 | Colour Groove (working title) | Copy the hero's dance moves, dance along and dance freely | playable, not yet play-tested |
 | Bop Blot (working title) | Box Blot's balloons beside and above you, duck and lean away from his ink balls | playable, not yet play-tested |
+| Splash Dash (working title) | Run in place down a painted path: jump hurdles, duck bars, step round ink puddles, catch paint drops | playable, not yet play-tested |
 
 Every game has a Kid level that never fails and a Hero level with hearts. Nothing is streamed, there
 are no ads or purchases, and the app asks for the camera only.

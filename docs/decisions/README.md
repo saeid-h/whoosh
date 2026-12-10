@@ -16,6 +16,7 @@ accepted decision; supersede it with a new one and link both ways.
 | [0009](0009-dance-by-movement.md) | Dancing judged by movement, not by poses | accepted |
 | [0010](0010-boxing-beside-and-above.md) | Boxing: balloons beside and above, and balls to dodge | accepted |
 | [0011](0011-phone-remote.md) | A remote on the phone while the TV plays | accepted |
+| [0014](0014-running-by-height-and-place.md) | Running: judged by height and place against how the player stands | accepted |
 
 Number the next file `NNNN-short-title.md` and add its row here in the same change.
 
