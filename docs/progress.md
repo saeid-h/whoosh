@@ -3,6 +3,13 @@
 One entry per branch merged to `main`, newest first: date, branch, the milestone it
 served, what it delivered, what it left open. Plans live in [`roadmap.md`](roadmap.md).
 
+## 2026-12-09: `chore/release-1.0.0` (release 1.0.0)
+
+- Milestones 7 to 12 reached `main` together through PR #15 (entries below); version 1.0.0, its
+  changelog, and a release built, signed and published on GitHub from a tag (ADR 0017).
+- Left open: every play-test the roadmap lists; the first run of the release workflow; voice
+  recordings in a released build.
+
 ## 2026-11-26: `feat/m10-party-mode` (milestone 10)
 
 - A party for up to four who come and go, in every game: colour shared among those present, parts of

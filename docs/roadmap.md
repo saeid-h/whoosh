@@ -20,7 +20,9 @@ change; the history of what landed is in [`progress.md`](progress.md).
 | 12 | Freeze dance | Dance to a song; when it stops, strike the hero's silly pose, never hold it; one to four players; the hub turns pages | built; needs a play-test; not yet seen on the phone |
 | later | More games | Hero defence, goalkeeper, balloon volley | idea |
 
-Release 1.0.0 waits for milestones 4 to 12, at the owner's wish (2026-11-26), and a play-test after each.
+Release 1.0.0 was to wait for milestones 4 to 12 and a play-test after each (2026-11-26). On 2026-12-09
+the owner froze the work at milestone 12 and released 1.0.0; the play-tests and checks in the table
+above are still open and land in later releases.
 
 ## Milestone 1 targets
 
