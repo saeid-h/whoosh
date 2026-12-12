@@ -4,6 +4,8 @@ An offline Android app holding a family of camera motion games for a five-year-o
 player. The phone's camera watches the players, the TV shows them inside a comic, and their bodies
 are the controllers.
 
+![Juice Storm in scripted mode: two drawn players slice flying fruit](docs/images/juice-storm.gif)
+
 > **Status:** 1.0.0 is [released](https://github.com/saeid-h/whoosh/releases); the games still wait for
 > their living-room play-tests. Milestones and what is done: [`docs/roadmap.md`](docs/roadmap.md).
 
