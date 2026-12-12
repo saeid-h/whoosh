@@ -6,6 +6,8 @@ are the controllers.
 
 ![Juice Storm in scripted mode: two drawn players slice flying fruit](docs/images/juice-storm.gif)
 
+**[Download the APK (1.0.0)](https://github.com/saeid-h/whoosh/releases/download/v1.0.0/whoosh-1.0.0.apk)**: Android, offline, no ads.
+
 > **Status:** 1.0.0 is [released](https://github.com/saeid-h/whoosh/releases); the games still wait for
 > their living-room play-tests. Milestones and what is done: [`docs/roadmap.md`](docs/roadmap.md).
 
